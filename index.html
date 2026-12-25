@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Бюджет">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
 <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
@@ -76,6 +76,8 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .set input{width:130px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:6;display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--acc);box-shadow:0 8px 24px #0006;white-space:nowrap;max-width:calc(100vw - 24px);font-weight:600}
+.steps{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
 .tabbar,.mlist{display:none}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .mrow>div{min-width:0}
@@ -225,6 +227,15 @@ input,select{font-size:16px}
 
   <!-- НАСТРОЙКИ -->
   <section v-show="view==='set'" class="grid">
+    <div class="card" v-if="!standalone"><h3>Установить на iPhone</h3>
+      <ol class="steps">
+        <li>Открой этот адрес в Safari.</li>
+        <li>Нажми «⋯» рядом с адресной строкой, затем «Поделиться». Если кнопка «Поделиться» видна сразу, нажми её.</li>
+        <li>Пролистай список вниз и выбери «На экран „Домой“».</li>
+        <li>Оставь включённым «Открыть как веб-приложение» и нажми «Добавить».</li>
+      </ol>
+      <p class="mute">Иконка «Бюджет» появится на рабочем столе, приложение откроется на весь экран. При первом запуске с иконки может понадобиться войти заново.</p>
+    </div>
     <div class="card"><h3>Оформление</h3>
       <div class="row"><button type="button" v-for="t in themes" :key="t.id" class="sw" :class="{on:cfg.theme===t.id}" @click="cfg.theme=t.id">
         <i :style="{background:'linear-gradient(135deg,'+t.c[0]+' 50%,'+t.c[1]+' 50%,'+t.c[2]+')'}"></i>{{t.name}}</button></div>
@@ -286,6 +297,7 @@ input,select{font-size:16px}
   </section>
 </div>
 
+<div class="upd" v-if="upd" role="status"><span>Вышло обновление</span><button type="button" class="btn pri sm" @click="reload">Обновить</button></div>
 <button class="fab" @click="openNew">+</button>
 <div class="tabbar">
   <nav class="glass"><button v-for="t in tabs" :key="t.id" :class="{on:view===t.id}" @click="view=t.id"><svg viewBox="0 0 24 24"><path :d="t.icon"/></svg>{{t.name}}</button></nav>
@@ -300,6 +312,7 @@ input,select{font-size:16px}
       <input v-if="auth.tab==='up'" v-model="auth.name" placeholder="Имя" maxlength="20" autocomplete="name" required>
       <input type="email" v-model="auth.email" placeholder="Почта" autocomplete="username" required>
       <input type="password" v-model="auth.password" :placeholder="auth.tab==='up'?'Пароль, от 8 символов':'Пароль'" :autocomplete="auth.tab==='up'?'new-password':'current-password'" required>
+      <input v-if="auth.tab==='up'" v-model="auth.code" placeholder="Код-приглашение" autocomplete="off">
       <div class="exp" v-if="auth.err">{{auth.err}}</div>
       <button class="btn pri" :disabled="auth.busy">{{auth.tab==='up'?'Создать аккаунт':'Войти'}}</button>
     </div>
@@ -402,7 +415,7 @@ createApp({setup(){
   const cfg=reactive(loadCfg());
   const join=new URLSearchParams(location.search).get('join')||'';
   const remote=ref(false),authed=ref(false),me=ref(null),family=ref(null),members=ref([]);
-  const auth=reactive({tab:join?'up':'in',name:'',email:'',password:'',err:'',busy:false});
+  const auth=reactive({tab:join?'up':'in',name:'',email:'',password:'',code:join,err:'',busy:false});
   const fam=reactive({name:'',code:join,err:'',busy:false}),prof=reactive({name:'',old:'',pass:'',msg:''});
   const people=computed(()=>!remote.value?cfg.users.map(n=>({id:n,name:n})):
     (members.value.length?members.value:me.value?[me.value]:[]).map(u=>({id:u.id,name:u.name||'Без имени'})));
@@ -595,11 +608,11 @@ createApp({setup(){
   }
   async function doAuth(){auth.busy=true;auth.err='';const em=auth.email.trim(),up=auth.tab==='up';
     try{
-      if(up){if(auth.password.length<8)throw {msg:'Пароль — минимум 8 символов'};
-        await U().create({email:em,password:auth.password,passwordConfirm:auth.password,name:auth.name.trim()})}
+      if(up){if(auth.password.length<8)throw {msg:'Пароль — минимум 8 символов'};const c=auth.code.trim();
+        await U().create({email:em,password:auth.password,passwordConfirm:auth.password,name:auth.name.trim(),...(c?{family:c}:{})})}
       await U().authWithPassword(em,auth.password)}
-    catch(e){console.error(e);auth.err=e.msg||(up?'Не удалось зарегистрироваться: возможно, почта уже занята':'Не удалось войти: проверь почту и пароль');auth.busy=false;return}
-    auth.password='';auth.busy=false;setMe();enter()}
+    catch(e){console.error(e);auth.err=e.msg||(up?'Не удалось зарегистрироваться: проверь код-приглашение, возможно, почта уже занята':'Не удалось войти: проверь почту и пароль');auth.busy=false;return}
+    auth.password='';auth.busy=false;setMe();if(join&&me.value&&me.value.family)history.replaceState(null,'',location.pathname);enter()}
   async function setFamily(id){await U().update(me.value.id,{family:id});await U().authRefresh();setMe();
     if(join)history.replaceState(null,'',location.pathname);await enter()}
   async function famCreate(){fam.busy=true;fam.err='';
@@ -618,11 +631,16 @@ createApp({setup(){
     try{family.value=await pb.collection('families').update(family.value.id,{name:v})}catch(e){onErr(e)}}
   function copyInvite(){const link=location.origin+location.pathname+'?join='+family.value.id;
     (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>{prof.msg='Ссылка-приглашение скопирована'}).catch(()=>prompt('Скопируй ссылку-приглашение',link))}
+  const upd=ref(false),standalone=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;let base=null;
+  async function checkUpd(){if(upd.value||document.hidden)return;
+    try{const r=await fetch(location.pathname,{cache:'no-store'});if(!r.ok)return;const t=await r.text();if(!t.includes('id="app"'))return;
+      if(base===null)base=t;else if(t!==base)upd.value=true}catch(e){}}
+  function reload(){location.reload()}
   function logout(){pb.authStore.clear();location.reload()}
-  onMounted(()=>{boot();
+  onMounted(()=>{boot();checkUpd();setInterval(checkUpd,3e5);document.addEventListener('visibilitychange',checkUpd);
     if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
 
-  return {remote,authed,me,family,people,nm,auth,doAuth,fam,famCreate,famJoin,prof,saveProfile,changePass,renameFamily,copyInvite,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
+  return {upd,reload,standalone,remote,authed,me,family,people,nm,auth,doAuth,fam,famCreate,famJoin,prof,saveProfile,changePass,renameFamily,copyInvite,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
     byCat,top,report,listed,money,num,dm,shift,openNew,setType,edit,save,del,wipe,exportJson,exportCsv,importJson,demo};
 }}).mount('#app');
 </script>
