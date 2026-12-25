@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Семейный бюджет</title>
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Бюджет">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b0f17;--card:#141a26;--card2:#1a2232;--card3:#111723;--line:#232c3f;--text:#e8edf5;--mute:#8b96a8;--acc:#7c5cff;--acc2:#5b8cff;--inc:#2ed3a0;--exp:#ff6b81;--g1:#2a1f5c55;--g2:#0e4a4a44;--scheme:dark;--r:18px}
+:root[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--card2:#eef1f7;--card3:#ffffff;--line:#e2e7f0;--text:#131a2a;--mute:#6b7688;--acc:#5b5bf0;--acc2:#4f8cff;--inc:#0fa97a;--exp:#e5484d;--g1:#5b5bf022;--g2:#0fa97a1a;--scheme:light}
+:root[data-theme=forest]{--bg:#0a1412;--card:#11201c;--card2:#17302a;--card3:#0e1b18;--line:#1f3a33;--text:#e6f2ee;--mute:#84a39a;--acc:#2ed3a0;--acc2:#1fa2ff;--inc:#5eead4;--exp:#ff8a7a;--g1:#0e5a4855;--g2:#1a3f6644;--scheme:dark}
+:root[data-theme=sand]{--bg:#f6f1e9;--card:#fffaf2;--card2:#f0e7d8;--card3:#fbf4e8;--line:#e5d9c5;--text:#2b2218;--mute:#8a7a66;--acc:#c2571a;--acc2:#e09f3e;--inc:#3f8f5f;--exp:#c8463c;--g1:#e09f3e22;--g2:#3f8f5f1a;--scheme:light}
+:root[data-theme=graphite]{--bg:#0e0e10;--card:#17171a;--card2:#202024;--card3:#141416;--line:#2a2a30;--text:#f2f2f3;--mute:#8e8e96;--acc:#ff9f0a;--acc2:#ffcc00;--inc:#30d158;--exp:#ff453a;--g1:#ff9f0a14;--g2:#30d15810;--scheme:dark}
+*{box-sizing:border-box}
+[v-cloak]{display:none}
+body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;color:var(--text);
+background:radial-gradient(900px 500px at 10% -10%,var(--g1),transparent),radial-gradient(800px 500px at 100% 0,var(--g2),transparent),var(--bg);min-height:100vh}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 96px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:22px;margin:0;letter-spacing:-.02em}
+h1 span{background:linear-gradient(90deg,var(--acc),var(--inc));-webkit-background-clip:text;background-clip:text;color:transparent}
+h3{margin:0 0 12px;font-size:14px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:none;color:var(--mute);padding:8px 14px;border-radius:9px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--card2);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 11px;font:inherit;color-scheme:var(--scheme);min-width:0}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:9px 14px;cursor:pointer;font:inherit}
+.btn:hover{background:var(--card2)}
+.btn.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));border:0;font-weight:600;color:#fff}
+.btn.sm{padding:5px 9px;font-size:13px}
+.grid{display:grid;gap:14px}
+.kpi{grid-template-columns:repeat(4,1fr)}
+.g2{grid-template-columns:2fr 1fr}
+.g11{grid-template-columns:1fr 1fr}
+.card{background:linear-gradient(180deg,var(--card),var(--card3));border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0}
+.kpi .card b{display:block;font-size:26px;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--mute)}
+.inc{color:var(--inc)}.exp{color:var(--exp)}.mute{color:var(--mute)}
+.ch{position:relative;height:280px}
+.bar{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin:6px 0 12px}
+.bar i{display:block;height:100%;border-radius:99px}
+.cat{display:flex;justify-content:space-between;gap:8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+tfoot td{font-weight:700;border-bottom:0}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--card2);font-size:12px}
+.fab{position:fixed;right:20px;bottom:20px;width:60px;height:60px;border-radius:50%;border:0;font-size:30px;color:#fff;cursor:pointer;
+background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px #0006}
+.ov{position:fixed;inset:0;background:#000a;backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px;z-index:5}
+.modal{width:100%;max-width:440px}
+.modal .f{display:grid;gap:10px}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--mute);cursor:pointer;font:inherit}
+.seg .e.on{background:#ff6b8122;color:var(--exp);border-color:var(--exp)}
+.seg .i.on{background:#2ed3a022;color:var(--inc);border-color:var(--inc)}
+.amt{font-size:26px;font-weight:700;text-align:center}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.sw{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card2);color:var(--text);border-radius:12px;padding:8px 14px 8px 8px;cursor:pointer;font:inherit}
+.sw i{width:34px;height:34px;border-radius:9px;border:1px solid var(--line)}
+.sw.on{outline:2px solid var(--acc)}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+.set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set input{width:130px}
+@media(max-width:860px){.kpi{grid-template-columns:1fr 1fr}.g2,.g11,.set{grid-template-columns:1fr}.kpi .card b{font-size:20px}}
+</style>
+</head>
+<body>
+<div id="app" v-cloak>
+<div class="wrap">
+  <header>
+    <h1>💸 <span>Семейный бюджет</span></h1>
+    <div class="row">
+      <div class="tabs">
+        <button :class="{on:mode==='month'}" @click="mode='month'">Месяц</button>
+        <button :class="{on:mode==='year'}" @click="mode='year'">Год</button>
+      </div>
+      <button class="btn" @click="shift(-1)">‹</button>
+      <input type="month" v-model="period">
+      <button class="btn" @click="shift(1)">›</button>
+    </div>
+    <div class="tabs">
+      <button v-for="t in tabs" :key="t.id" :class="{on:view===t.id}" @click="view=t.id">{{t.name}}</button>
+    </div>
+  </header>
+
+  <!-- ДАШБОРД -->
+  <section v-show="view==='dash'" class="grid">
+    <div class="grid kpi">
+      <div class="card"><small>Доходы</small><b class="inc">{{money(income)}}</b></div>
+      <div class="card"><small>Расходы</small><b class="exp">{{money(expense)}}</b>
+        <small v-if="prevExpense">{{delta>0?'▲':'▼'}} {{Math.abs(delta)}}% к прошлому периоду</small></div>
+      <div class="card"><small>Баланс</small><b :class="balance>=0?'inc':'exp'">{{money(balance)}}</b></div>
+      <div class="card"><small>Норма сбережений</small><b>{{rate}}%</b><small>ср. расход в день: {{money(avgDay)}}</small></div>
+    </div>
+    <div v-if="!filtered.length" class="card empty">
+      За этот период записей нет. Нажми «+» или <a href="#" class="inc" @click.prevent="demo">заполни демо-данными</a>, чтобы посмотреть дашборд.
+    </div>
+    <div class="grid g2">
+      <div class="card"><h3>Динамика: {{mode==='month'?'по дням':'по месяцам'}}</h3><div class="ch"><canvas id="cTrend"></canvas></div></div>
+      <div class="card"><h3>Расходы по категориям</h3><div class="ch"><canvas id="cCat"></canvas></div></div>
+    </div>
+    <div class="grid g11">
+      <div class="card"><h3>Категории</h3>
+        <div v-for="c in byCat" :key="c.name">
+          <div class="cat"><span>{{c.name}} <span class="pill exp" v-if="c.limit&&c.lpct>100">+{{c.lpct-100}}%</span></span>
+            <span>{{money(c.sum)}} <span class="mute" v-if="c.limit">из {{money(c.limit)}}</span><span class="mute" v-else>· {{c.pct}}%</span></span></div>
+          <div class="bar"><i :style="{width:(c.limit?Math.min(c.lpct,100):c.pct)+'%',background:c.limit&&c.lpct>100?'var(--exp)':c.color}"></i></div>
+        </div>
+        <div v-if="!byCat.length" class="mute">Нет расходов</div>
+      </div>
+      <div class="grid">
+        <div class="card"><h3>Счета</h3>
+          <div v-for="a in accBal" :key="a.name" class="cat" style="padding:5px 0"><span>{{a.name}}</span><b :class="a.bal<0?'exp':''">{{money(a.bal)}}</b></div>
+          <div class="cat" style="padding-top:8px;margin-top:6px;border-top:1px solid var(--line)"><span class="mute">Всего</span><b>{{money(accTotal)}}</b></div>
+        </div>
+        <div class="card"><h3>Кто сколько потратил</h3><div class="ch" style="height:150px"><canvas id="cWho"></canvas></div></div>
+        <div class="card"><h3>Топ-5 трат</h3>
+          <div v-for="t in top" :key="t.id" class="cat" style="padding:5px 0">
+            <span>{{t.category}} <span class="mute">· {{t.note||t.who}} · {{dm(t.date)}}</span></span><span class="exp">{{money(t.amount)}}</span>
+          </div>
+          <div v-if="!top.length" class="mute">Пусто</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ОПЕРАЦИИ -->
+  <section v-show="view==='list'" class="card">
+    <div class="row" style="margin-bottom:12px">
+      <input v-model="q" placeholder="Поиск по заметке/категории" style="flex:1">
+      <select v-model="fType"><option value="">Все</option><option value="expense">Расходы</option><option value="income">Доходы</option><option value="transfer">Переводы</option></select>
+      <select v-model="fWho"><option value="">Оба</option><option v-for="u in users" :key="u">{{u}}</option></select>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>Дата</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
+      <tbody>
+        <tr v-for="t in listed" :key="t.id">
+          <td>{{dm(t.date)}}</td><td>{{t.category}}</td><td><span class="pill">{{t.who}}</span></td><td>{{t.type==='transfer'?t.account+' → '+t.to:t.account}}</td><td class="mute">{{t.note}}</td>
+          <td class="n" :class="t.type==='income'?'inc':t.type==='expense'?'exp':'mute'">{{t.type==='income'?'+':t.type==='expense'?'−':'⇄ '}}{{money(t.amount)}}</td>
+          <td class="n"><button class="btn sm" @click="edit(t)">✎</button> <button class="btn sm" @click="del(t)">✕</button></td>
+        </tr>
+      </tbody>
+    </table></div>
+    <div v-if="!listed.length" class="empty">Ничего не найдено</div>
+  </section>
+
+  <!-- ОТЧЁТЫ -->
+  <section v-show="view==='rep'" class="grid">
+    <div class="card">
+      <h3>Расходы по категориям × месяцы, {{year}}</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Категория</th><th class="n" v-for="m in months" :key="m">{{m}}</th><th class="n">Итого</th></tr></thead>
+        <tbody><tr v-for="r in report.rows" :key="r.name"><td>{{r.name}}</td>
+          <td class="n" v-for="(v,i) in r.vals" :key="i" :class="{mute:!v}">{{v?num(v):'—'}}</td><td class="n"><b>{{num(r.total)}}</b></td></tr></tbody>
+        <tfoot>
+          <tr><td class="exp">Расходы</td><td class="n exp" v-for="(v,i) in report.exp" :key="i">{{num(v)}}</td><td class="n exp">{{num(report.expT)}}</td></tr>
+          <tr><td class="inc">Доходы</td><td class="n inc" v-for="(v,i) in report.inc" :key="i">{{num(v)}}</td><td class="n inc">{{num(report.incT)}}</td></tr>
+          <tr><td>Баланс</td><td class="n" v-for="(v,i) in report.bal" :key="i" :class="v<0?'exp':''">{{num(v)}}</td><td class="n">{{num(report.incT-report.expT)}}</td></tr>
+        </tfoot>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>Данные</h3>
+      <div class="row">
+        <button class="btn" @click="exportCsv">⬇ CSV (Excel)</button>
+        <button class="btn" @click="exportJson">⬇ Бэкап JSON</button>
+        <label class="btn">⬆ Импорт JSON<input type="file" accept=".json" hidden @change="importJson"></label>
+        <button class="btn" @click="demo">Демо-данные</button>
+        <button class="btn" @click="wipe">Очистить всё</button>
+      </div>
+      <p class="mute">Всего записей: {{txs.length}}. Сейчас данные лежат в localStorage этого браузера — см. объект <code>store</code> в коде, он заменяется на PocketBase.</p>
+    </div>
+  </section>
+
+  <!-- НАСТРОЙКИ -->
+  <section v-show="view==='set'" class="grid">
+    <div class="card"><h3>Оформление</h3>
+      <div class="row"><button type="button" v-for="t in themes" :key="t.id" class="sw" :class="{on:cfg.theme===t.id}" @click="cfg.theme=t.id">
+        <i :style="{background:'linear-gradient(135deg,'+t.c[0]+' 50%,'+t.c[1]+' 50%,'+t.c[2]+')'}"></i>{{t.name}}</button></div>
+    </div>
+    <div class="grid g11">
+      <div class="card"><h3>Лимиты на месяц, ₸</h3>
+        <div class="set"><label v-for="c in cats.expense" :key="c"><span>{{c}}</span>
+          <input type="number" min="0" step="1000" placeholder="без лимита" v-model.number="cfg.budgets[c]"></label></div>
+      </div>
+      <div class="card"><h3>Счета</h3>
+        <div class="row" v-for="a in cfg.accounts" :key="a.name" style="margin-bottom:8px;flex-wrap:nowrap">
+          <input :value="a.name" @change="renameAcc(a,$event.target.value)" style="flex:1">
+          <input type="number" v-model.number="a.start" placeholder="Остаток" style="width:140px">
+          <button type="button" class="btn sm" @click="delAcc(a)">✕</button>
+        </div>
+        <button type="button" class="btn" @click="addAcc">+ Счёт</button>
+        <p class="mute">Число справа — остаток на счёте на момент начала учёта.</p>
+      </div>
+    </div>
+    <div class="card"><h3>Регулярные платежи</h3>
+      <div class="scroll" v-if="cfg.recurring.length"><table>
+        <thead><tr><th>День</th><th>Тип</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
+        <tbody><tr v-for="(r,i) in cfg.recurring" :key="r.id">
+          <td>{{r.day}}</td><td>{{r.type==='income'?'Доход':'Расход'}}</td><td>{{r.category}}</td><td>{{r.who}}</td><td>{{r.account}}</td><td class="mute">{{r.note}}</td>
+          <td class="n" :class="r.type==='income'?'inc':'exp'">{{money(r.amount)}}</td>
+          <td class="n"><button type="button" class="btn sm" @click="cfg.recurring.splice(i,1)">✕</button></td></tr></tbody>
+      </table></div>
+      <form class="row" style="margin-top:12px" @submit.prevent="addRule">
+        <select v-model="rf.type" @change="rf.category=cats[rf.type][0]"><option value="expense">Расход</option><option value="income">Доход</option></select>
+        <input type="number" min="1" step="1" v-model.number="rf.amount" placeholder="Сумма" style="width:120px" required>
+        <select v-model="rf.category"><option v-for="c in cats[rf.type]" :key="c">{{c}}</option></select>
+        <select v-model="rf.who"><option v-for="u in users" :key="u">{{u}}</option></select>
+        <select v-model="rf.account"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select>
+        <input type="number" min="1" max="31" v-model.number="rf.day" title="День месяца" style="width:70px">
+        <input v-model="rf.note" placeholder="Заметка" style="flex:1">
+        <button class="btn pri">Добавить</button>
+      </form>
+      <p class="mute">Запись создаётся один раз в месяц, когда приложение открыто в этот день или позже. Прошлые месяцы не досоздаются.</p>
+    </div>
+  </section>
+</div>
+
+<button class="fab" @click="openNew">+</button>
+
+<div class="ov" v-if="show" @click.self="show=false">
+  <form class="card modal" @submit.prevent="save">
+    <div class="f">
+      <div class="seg">
+        <button type="button" class="e" :class="{on:form.type==='expense'}" @click="setType('expense')">Расход</button>
+        <button type="button" class="i" :class="{on:form.type==='income'}" @click="setType('income')">Доход</button>
+        <button type="button" class="i" :class="{on:form.type==='transfer'}" @click="setType('transfer')">Перевод</button>
+      </div>
+      <input class="amt" type="number" inputmode="numeric" min="1" step="1" v-model.number="form.amount" placeholder="0 ₸" required autofocus>
+      <select v-if="form.type!=='transfer'" v-model="form.category"><option v-for="c in cats[form.type]" :key="c">{{c}}</option></select>
+      <div class="row" style="flex-wrap:nowrap"><select v-model="form.account" style="flex:1"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select>
+        <span v-if="form.type==='transfer'">→</span>
+        <select v-if="form.type==='transfer'" v-model="form.to" style="flex:1"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select></div>
+      <div class="seg"><button type="button" v-for="u in users" :key="u" :class="['i',{on:form.who===u}]" @click="form.who=u">{{u}}</button></div>
+      <input type="date" v-model="form.date" required>
+      <input v-model="form.note" placeholder="Заметка (необязательно)">
+      <div class="row" style="justify-content:flex-end">
+        <button type="button" class="btn" @click="show=false">Отмена</button>
+        <button class="btn pri">{{form.id?'Сохранить':'Добавить'}}</button>
+      </div>
+    </div>
+  </form>
+</div>
+</div>
+
+<script>
+const {createApp,ref,reactive,computed,watch,nextTick,onMounted}=Vue;
+
+/* ====== НАСТРОЙКИ ====== */
+const USERS=['Нұржан','Жена'];
+const CATS={
+  expense:['Продукты','Кафе и доставка','Транспорт','Жильё и коммуналка','Ремонт','Здоровье','Одежда','Развлечения','Подписки','Техника','Подарки','Прочее'],
+  income:['Зарплата','Фриланс','Кэшбэк и бонусы','Прочее']
+};
+const COLORS=['#7c5cff','#2ed3a0','#ff6b81','#ffb347','#4cc9f0','#f472b6','#a3e635','#fb923c','#38bdf8','#c084fc','#facc15','#94a3b8'];
+
+/* ====== ХРАНИЛИЩЕ. Меняется на PocketBase без правок остального кода ======
+   const pb=new PocketBase('http://pi:8090');
+   list:   ()=>pb.collection('transactions').getFullList({sort:'-date'})
+   save:   t=>t.id?pb.collection('transactions').update(t.id,t):pb.collection('transactions').create(t)
+   remove: id=>pb.collection('transactions').delete(id)                                   */
+const KEY='budget.tx.v1',CKEY='budget.cfg.v1';
+const THEMES=[{id:'night',name:'Ночь',c:['#0b0f17','#7c5cff','#2ed3a0']},{id:'light',name:'Светлая',c:['#f4f6fb','#5b5bf0','#0fa97a']},
+  {id:'forest',name:'Изумруд',c:['#0a1412','#2ed3a0','#1fa2ff']},{id:'sand',name:'Песок',c:['#f6f1e9','#c2571a','#e09f3e']},{id:'graphite',name:'Графит',c:['#0e0e10','#ff9f0a','#30d158']}];
+const loadCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY))||{}}catch(e){}
+  return Object.assign({theme:'night',budgets:{},recurring:[],accounts:[{name:'Kaspi Gold',start:0},{name:'Наличные',start:0},{name:'Депозит',start:0}]},c)};
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const store={
+  async list(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},
+  async saveAll(a){localStorage.setItem(KEY,JSON.stringify(a))},
+};
+
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const nf=new Intl.NumberFormat('ru-RU');
+const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+f(x),0);
+const charts={};
+function draw(id,cfg){if(charts[id])charts[id].destroy();const el=document.getElementById(id);if(el)charts[id]=new Chart(el,cfg)}
+Chart.defaults.color='#8b96a8';Chart.defaults.borderColor='#232c3f';Chart.defaults.font.family='-apple-system,BlinkMacSystemFont,Inter,Segoe UI,Roboto,sans-serif';
+
+createApp({setup(){
+  const txs=ref([]),view=ref('dash'),mode=ref('month'),period=ref(iso(new Date()).slice(0,7));
+  const show=ref(false),q=ref(''),fType=ref(''),fWho=ref('');
+  const cfg=reactive(loadCfg());
+  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:USERS[0],account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
+  const rf=reactive({type:'expense',amount:null,category:CATS.expense[0],who:USERS[0],account:cfg.accounts[0].name,day:1,note:''});
+  const form=reactive(blank());
+  const tabs=[{id:'dash',name:'Дашборд'},{id:'list',name:'Операции'},{id:'rep',name:'Отчёты'},{id:'set',name:'Настройки'}];
+  const months=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+
+  const year=computed(()=>period.value.slice(0,4));
+  const key=computed(()=>mode.value==='year'?year.value:period.value);
+  const prevKey=computed(()=>{
+    if(mode.value==='year')return String(+year.value-1);
+    const [y,m]=period.value.split('-').map(Number);const d=new Date(y,m-2,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  });
+  const filtered=computed(()=>txs.value.filter(t=>t.date.startsWith(key.value)));
+  const exps=computed(()=>filtered.value.filter(t=>t.type==='expense'));
+  const income=computed(()=>sum(filtered.value.filter(t=>t.type==='income')));
+  const expense=computed(()=>sum(exps.value));
+  const balance=computed(()=>income.value-expense.value);
+  const rate=computed(()=>income.value?Math.round(balance.value/income.value*100):0);
+  const prevExpense=computed(()=>sum(txs.value.filter(t=>t.type==='expense'&&t.date.startsWith(prevKey.value))));
+  const delta=computed(()=>prevExpense.value?Math.round((expense.value-prevExpense.value)/prevExpense.value*100):0);
+  const daysIn=computed(()=>{const [y,m]=period.value.split('-').map(Number);return new Date(y,m,0).getDate()});
+  const avgDay=computed(()=>{
+    const now=new Date(),cur=iso(now);let days;
+    if(mode.value==='month')days=cur.startsWith(period.value)?now.getDate():daysIn.value;
+    else days=cur.startsWith(year.value)?Math.ceil((now-new Date(now.getFullYear(),0,1))/864e5)+1:365;
+    return Math.round(expense.value/days);
+  });
+  const byCat=computed(()=>{
+    const m={};exps.value.forEach(t=>m[t.category]=(m[t.category]||0)+t.amount);
+    return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([name,s],i)=>{const limit=(+cfg.budgets[name]||0)*(mode.value==='year'?12:1);
+      return {name,sum:s,pct:Math.round(s/expense.value*100),color:COLORS[i%COLORS.length],limit,lpct:limit?Math.round(s/limit*100):0}});
+  });
+  const byWho=computed(()=>USERS.map(u=>sum(exps.value.filter(t=>t.who===u))));
+  const top=computed(()=>[...exps.value].sort((a,b)=>b.amount-a.amount).slice(0,5));
+  const trend=computed(()=>{
+    const n=mode.value==='month'?daysIn.value:12,inc=Array(n).fill(0),exp=Array(n).fill(0);
+    filtered.value.filter(t=>t.type!=='transfer').forEach(t=>{const i=(mode.value==='month'?+t.date.slice(8,10):+t.date.slice(5,7))-1;(t.type==='income'?inc:exp)[i]+=t.amount});
+    let acc=0;const bal=inc.map((v,i)=>acc+=v-exp[i]);
+    return {labels:mode.value==='month'?inc.map((_,i)=>i+1):months,inc,exp,bal};
+  });
+  const report=computed(()=>{
+    const yt=txs.value.filter(t=>t.type!=='transfer'&&t.date.startsWith(year.value)),m={},inc=Array(12).fill(0),exp=Array(12).fill(0);
+    yt.forEach(t=>{const i=+t.date.slice(5,7)-1;
+      if(t.type==='income')inc[i]+=t.amount;else{exp[i]+=t.amount;(m[t.category]=m[t.category]||Array(12).fill(0))[i]+=t.amount}});
+    const rows=Object.entries(m).map(([name,vals])=>({name,vals,total:sum(vals,x=>x)})).sort((a,b)=>b.total-a.total);
+    return {rows,inc,exp,bal:inc.map((v,i)=>v-exp[i]),incT:sum(inc,x=>x),expT:sum(exp,x=>x)};
+  });
+  const accBal=computed(()=>cfg.accounts.map(a=>{let b=+a.start||0;
+    txs.value.forEach(t=>{if(t.type==='transfer'){if(t.account===a.name)b-=t.amount;if(t.to===a.name)b+=t.amount}
+      else if(t.account===a.name)b+=t.type==='income'?t.amount:-t.amount});
+    return {name:a.name,bal:b}}));
+  const accTotal=computed(()=>sum(accBal.value,x=>x.bal));
+  const listed=computed(()=>{
+    const s=q.value.trim().toLowerCase();
+    return filtered.value.filter(t=>(!fType.value||t.type===fType.value)&&(!fWho.value||t.who===fWho.value)&&
+      (!s||(t.note+' '+t.category).toLowerCase().includes(s))).sort((a,b)=>b.date.localeCompare(a.date));
+  });
+
+  const money=n=>nf.format(Math.round(n))+' ₸',num=n=>nf.format(Math.round(n));
+  const dm=d=>d.slice(8,10)+'.'+d.slice(5,7);
+  function shift(k){
+    const [y,m]=period.value.split('-').map(Number);
+    const d=mode.value==='year'?new Date(y+k,m-1,1):new Date(y,m-1+k,1);
+    period.value=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;
+  }
+  const persist=()=>store.saveAll(txs.value);
+  function openNew(){Object.assign(form,blank());show.value=true}
+  function setType(t){form.type=t;if(t==='transfer')form.category='Перевод';else if(!CATS[t].includes(form.category))form.category=CATS[t][0]}
+  function edit(t){Object.assign(form,{to:'',...t});show.value=true}
+  function save(){
+    if(!form.amount||form.amount<=0)return;
+    if(form.type==='transfer'){if(!form.to||form.to===form.account)return alert('Выбери два разных счёта');form.category='Перевод'}else form.to='';
+    const t={...form,amount:Math.round(form.amount)};
+    if(t.id){const i=txs.value.findIndex(x=>x.id===t.id);txs.value[i]=t}else{t.id=uid();txs.value.push(t)}
+    persist();show.value=false;
+  }
+  function del(t){if(confirm('Удалить запись?')){txs.value=txs.value.filter(x=>x.id!==t.id);persist()}}
+  function wipe(){if(confirm('Точно удалить ВСЕ записи?')){txs.value=[];persist()}}
+  function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
+  function exportJson(){dl(`budget-${iso(new Date())}.json`,JSON.stringify(txs.value,null,1),'application/json')}
+  function exportCsv(){
+    const esc=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+    const rows=[['Дата','Тип','Категория','Кто','Счёт','Сумма','Заметка'],...listed.value.map(t=>[t.date,{income:'Доход',expense:'Расход',transfer:'Перевод'}[t.type],t.category,t.who,t.type==='transfer'?t.account+' → '+t.to:t.account,t.amount,t.note])];
+    dl(`budget-${key.value}.csv`,'\ufeff'+rows.map(r=>r.map(esc).join(';')).join('\n'),'text/csv');
+  }
+  function importJson(e){
+    const f=e.target.files[0];if(!f)return;const r=new FileReader();
+    r.onload=()=>{try{const a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;
+      const ids=new Set(txs.value.map(t=>t.id));txs.value=[...txs.value,...a.filter(t=>t.id&&t.date&&t.amount&&!ids.has(t.id)).map(withAcc)];persist()}
+      catch(_){alert('Не похоже на бэкап этого приложения')}e.target.value=''};
+    r.readAsText(f);
+  }
+  function demo(){
+    const y=+year.value,rnd=(a,b)=>Math.round((a+Math.random()*(b-a))/100)*100,out=[];
+    const w=[[0,4000,25000,10],[1,2500,15000,5],[2,500,6000,6],[3,25000,60000,1],[4,10000,150000,1],[5,3000,30000,1],[6,8000,50000,1],[7,3000,20000,2],[8,1500,6000,2],[11,1000,15000,2]];
+    for(let m=1;m<=12;m++){
+      const dim=new Date(y,m,0).getDate(),day=()=>`${y}-${pad(m)}-${pad(1+Math.floor(Math.random()*dim))}`;
+      USERS.forEach((u,i)=>out.push({id:uid(),type:'income',amount:rnd(450000,750000),category:'Зарплата',who:u,date:`${y}-${pad(m)}-${pad(5+i*5)}`,note:''}));
+      if(Math.random()>.6)out.push({id:uid(),type:'income',amount:rnd(50000,200000),category:'Фриланс',who:USERS[0],date:day(),note:'проект'});
+      w.forEach(([c,a,b,n])=>{for(let k=0;k<n;k++)out.push({id:uid(),type:'expense',amount:rnd(a,b),category:CATS.expense[c],who:USERS[Math.floor(Math.random()*USERS.length)],date:day(),note:''})});
+    }
+    out.forEach(t=>t.account=cfg.accounts[t.type==='income'||Math.random()>.2?0:Math.min(1,cfg.accounts.length-1)].name);
+    txs.value=[...txs.value,...out];persist();
+  }
+
+  const withAcc=t=>t.account?t:{...t,account:cfg.accounts[0].name};
+  function renameAcc(a,v){v=v.trim();if(!v||cfg.accounts.some(x=>x!==a&&x.name===v))return;const o=a.name;
+    txs.value.forEach(t=>{if(t.account===o)t.account=v;if(t.to===o)t.to=v});cfg.recurring.forEach(r=>{if(r.account===o)r.account=v});
+    if(rf.account===o)rf.account=v;a.name=v;persist()}
+  function addAcc(){let n='Новый счёт',i=1;while(cfg.accounts.some(a=>a.name===n))n='Новый счёт '+(++i);cfg.accounts.push({name:n,start:0})}
+  function delAcc(a){if(cfg.accounts.length<2)return;
+    if(txs.value.some(t=>t.account===a.name||t.to===a.name))return alert('По этому счёту есть операции — сначала удали или перенеси их');
+    cfg.accounts.splice(cfg.accounts.indexOf(a),1)}
+  function applyRecurring(){
+    const now=new Date(),ym=iso(now).slice(0,7),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();let ch=false;
+    cfg.recurring.forEach(r=>{const d=Math.min(r.day,dim);if(r.last===ym||now.getDate()<d)return;
+      txs.value.push({id:uid(),type:r.type,amount:r.amount,category:r.category,who:r.who,account:r.account,to:'',date:`${ym}-${pad(d)}`,note:r.note||'авто'});r.last=ym;ch=true});
+    if(ch)persist()}
+  function addRule(){if(!rf.amount||rf.amount<=0)return;
+    cfg.recurring.push({...rf,id:uid(),amount:Math.round(rf.amount),day:Math.min(31,Math.max(1,Math.round(rf.day)||1)),last:''});
+    rf.amount=null;rf.note='';applyRecurring()}
+  watch(()=>cfg.theme,v=>{document.documentElement.dataset.theme=v},{immediate:true});
+  watch(cfg,()=>localStorage.setItem(CKEY,JSON.stringify(cfg)),{deep:true});
+
+  function render(){
+    Chart.defaults.color=css('--mute');Chart.defaults.borderColor=css('--line');
+    const t=trend.value;
+    draw('cTrend',{data:{labels:t.labels,datasets:[
+      {type:'bar',label:'Расходы',data:t.exp,backgroundColor:css('--exp')+'cc',borderRadius:5},
+      {type:'bar',label:'Доходы',data:t.inc,backgroundColor:css('--inc')+'cc',borderRadius:5},
+      {type:'line',label:'Баланс накопительно',data:t.bal,borderColor:css('--acc'),backgroundColor:css('--acc')+'22',fill:true,tension:.35,pointRadius:0,borderWidth:2}]},
+      options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+        plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.dataset.label}: ${money(c.parsed.y)}`}}},
+        scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>Math.abs(v)>=1e6?v/1e6+'M':Math.abs(v)>=1e3?v/1e3+'k':v}}}}});
+    draw('cCat',{type:'doughnut',data:{labels:byCat.value.map(c=>c.name),datasets:[{data:byCat.value.map(c=>c.sum),backgroundColor:byCat.value.map(c=>c.color),borderWidth:0,hoverOffset:6}]},
+      options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.label}: ${money(c.parsed)}`}}}}});
+    draw('cWho',{type:'bar',data:{labels:USERS,datasets:[{data:byWho.value,backgroundColor:[css('--acc'),css('--inc')],borderRadius:8,barThickness:26}]},
+      options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.parsed.x)}}},
+        scales:{x:{ticks:{callback:v=>v>=1e6?v/1e6+'M':v>=1e3?v/1e3+'k':v}},y:{grid:{display:false}}}}});
+  }
+  watch([filtered,view,mode,()=>cfg.theme,()=>cfg.budgets],()=>{if(view.value==='dash')nextTick(render)},{deep:true});
+  onMounted(async()=>{txs.value=(await store.list()).map(withAcc);applyRecurring();nextTick(render);
+    if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
+
+  return {cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,users:USERS,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
+    byCat,top,report,listed,money,num,dm,shift,openNew,setType,edit,save,del,wipe,exportJson,exportCsv,importJson,demo};
+}}).mount('#app');
+</script>
+</body>
+</html>
