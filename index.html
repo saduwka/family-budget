@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Семейный бюджет</title>
 <meta name="theme-color" content="#0b0f17">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,12 +13,14 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pocketbase/dist/pocketbase.umd.js"></script>
 <style>
-:root{--bg:#0b0f17;--card:#141a26;--card2:#1a2232;--card3:#111723;--line:#232c3f;--text:#e8edf5;--mute:#8b96a8;--acc:#7c5cff;--acc2:#5b8cff;--inc:#2ed3a0;--exp:#ff6b81;--g1:#2a1f5c55;--g2:#0e4a4a44;--scheme:dark;--r:18px}
+:root{--bg:#0b0f17;--card:#141a26;--card2:#1a2232;--card3:#111723;--line:#232c3f;--text:#e8edf5;--mute:#8b96a8;--acc:#7c5cff;--acc2:#5b8cff;--inc:#2ed3a0;--exp:#ff6b81;--g1:#2a1f5c55;--g2:#0e4a4a44;--scheme:dark;--r:18px;--glass:#ffffff24;--glass-b:#ffffff40;--glass-h:#ffffff33;--glass-on:#00000066}
 :root[data-theme=light]{--bg:#f4f6fb;--card:#ffffff;--card2:#eef1f7;--card3:#ffffff;--line:#e2e7f0;--text:#131a2a;--mute:#6b7688;--acc:#5b5bf0;--acc2:#4f8cff;--inc:#0fa97a;--exp:#e5484d;--g1:#5b5bf022;--g2:#0fa97a1a;--scheme:light}
 :root[data-theme=forest]{--bg:#0a1412;--card:#11201c;--card2:#17302a;--card3:#0e1b18;--line:#1f3a33;--text:#e6f2ee;--mute:#84a39a;--acc:#2ed3a0;--acc2:#1fa2ff;--inc:#5eead4;--exp:#ff8a7a;--g1:#0e5a4855;--g2:#1a3f6644;--scheme:dark}
 :root[data-theme=sand]{--bg:#f6f1e9;--card:#fffaf2;--card2:#f0e7d8;--card3:#fbf4e8;--line:#e5d9c5;--text:#2b2218;--mute:#8a7a66;--acc:#c2571a;--acc2:#e09f3e;--inc:#3f8f5f;--exp:#c8463c;--g1:#e09f3e22;--g2:#3f8f5f1a;--scheme:light}
 :root[data-theme=graphite]{--bg:#0e0e10;--card:#17171a;--card2:#202024;--card3:#141416;--line:#2a2a30;--text:#f2f2f3;--mute:#8e8e96;--acc:#ff9f0a;--acc2:#ffcc00;--inc:#30d158;--exp:#ff453a;--g1:#ff9f0a14;--g2:#30d15810;--scheme:dark}
+:root[data-theme=light],:root[data-theme=sand]{--glass:#ffffffb3;--glass-b:#00000021;--glass-h:#ffffff;--glass-on:#00000014}
 *{box-sizing:border-box}
 [v-cloak]{display:none}
 body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;color:var(--text);
@@ -74,7 +76,37 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 .set{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
 .set label{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .set input{width:130px}
-@media(max-width:860px){.kpi{grid-template-columns:1fr 1fr}.g2,.g11,.set{grid-template-columns:1fr}.kpi .card b{font-size:20px}}
+.tabbar,.mlist{display:none}
+.mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.mrow>div{min-width:0}
+.mrow small{display:block;font-size:12px}
+.mrow>span{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:860px){
+.kpi{grid-template-columns:1fr 1fr}.g2,.g11,.set{grid-template-columns:1fr}.kpi .card b{font-size:20px}
+.wrap{padding:calc(12px + env(safe-area-inset-top)) 12px calc(112px + env(safe-area-inset-bottom))}
+header{gap:10px;margin-bottom:12px}
+header .nav,.fab,.dtable{display:none}
+header .row{width:100%;flex-wrap:nowrap}
+header .row input{flex:1}
+h1{font-size:20px}
+.card{padding:14px}
+.ch{height:230px}
+input,select{font-size:16px}
+.amt{font-size:30px}
+.btn{min-height:44px}
+.btn.sm{min-height:36px}
+.filters input{flex:1 1 100%}
+.mlist{display:block}
+.ov{place-items:end center;padding:0}
+.modal{max-width:none;border-radius:26px 26px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.tabbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;align-items:center;z-index:4}
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-h),0 8px 24px #0003}
+.tabbar nav{flex:1;display:flex;padding:4px;border-radius:999px;min-width:0}
+.tabbar nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;border:0;background:none;color:var(--text);font-family:inherit;font-size:10px;font-weight:600;padding:7px 2px;border-radius:999px;cursor:pointer;opacity:.72;transition:background .2s,opacity .2s}
+.tabbar nav button.on{background:var(--glass-on);color:var(--acc);opacity:1}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabbar .add{flex:none;width:58px;height:58px;border-radius:50%;border:1px solid var(--glass-b);background:linear-gradient(135deg,var(--acc),var(--inc));color:#fff;font-size:30px;line-height:1;cursor:pointer;box-shadow:inset 0 1px 0 #fff6,0 8px 24px #0004}
+}
 </style>
 </head>
 <body>
@@ -91,7 +123,7 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
       <input type="month" v-model="period">
       <button class="btn" @click="shift(1)">›</button>
     </div>
-    <div class="tabs">
+    <div class="tabs nav">
       <button v-for="t in tabs" :key="t.id" :class="{on:view===t.id}" @click="view=t.id">{{t.name}}</button>
     </div>
   </header>
@@ -139,12 +171,18 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 
   <!-- ОПЕРАЦИИ -->
   <section v-show="view==='list'" class="card">
-    <div class="row" style="margin-bottom:12px">
+    <div class="row filters" style="margin-bottom:12px">
       <input v-model="q" placeholder="Поиск по заметке/категории" style="flex:1">
       <select v-model="fType"><option value="">Все</option><option value="expense">Расходы</option><option value="income">Доходы</option><option value="transfer">Переводы</option></select>
       <select v-model="fWho"><option value="">Оба</option><option v-for="u in users" :key="u">{{u}}</option></select>
     </div>
-    <div class="scroll"><table>
+    <div class="mlist">
+      <div class="mrow" v-for="t in listed" :key="t.id" @click="edit(t)">
+        <div><b>{{t.category}}</b><small class="mute">{{dm(t.date)}} · {{t.who}} · {{t.type==='transfer'?t.account+' → '+t.to:t.account}}{{t.note?' · '+t.note:''}}</small></div>
+        <span :class="t.type==='income'?'inc':t.type==='expense'?'exp':'mute'">{{t.type==='income'?'+':t.type==='expense'?'−':'⇄ '}}{{money(t.amount)}}</span>
+      </div>
+    </div>
+    <div class="scroll dtable"><table>
       <thead><tr><th>Дата</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
       <tbody>
         <tr v-for="t in listed" :key="t.id">
@@ -181,7 +219,7 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
         <button class="btn" @click="demo">Демо-данные</button>
         <button class="btn" @click="wipe">Очистить всё</button>
       </div>
-      <p class="mute">Всего записей: {{txs.length}}. Сейчас данные лежат в localStorage этого браузера — см. объект <code>store</code> в коде, он заменяется на PocketBase.</p>
+      <p class="mute">Всего записей: {{txs.length}}. {{remote?'Данные синхронизируются с PocketBase.':'Данные лежат в localStorage этого браузера.'}}</p>
     </div>
   </section>
 
@@ -190,6 +228,15 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
     <div class="card"><h3>Оформление</h3>
       <div class="row"><button type="button" v-for="t in themes" :key="t.id" class="sw" :class="{on:cfg.theme===t.id}" @click="cfg.theme=t.id">
         <i :style="{background:'linear-gradient(135deg,'+t.c[0]+' 50%,'+t.c[1]+' 50%,'+t.c[2]+')'}"></i>{{t.name}}</button></div>
+    </div>
+    <div class="card"><h3>Участники</h3>
+      <div class="row"><input v-for="(u,i) in users" :key="i" :value="u" @change="renameUser(i,$event.target.value)" maxlength="20" placeholder="Имя" style="flex:1"></div>
+      <p class="mute">При смене имени старые записи переименуются.</p>
+    </div>
+    <div class="card"><h3>Синхронизация</h3>
+      <div class="row" v-if="remote"><span style="flex:1">PocketBase: записи, счета, лимиты и имена общие для всех устройств. Тема у каждого своя.</span>
+        <button type="button" class="btn" @click="logout">Выйти</button></div>
+      <div v-else class="mute">Локальный режим: данные только в этом браузере. Общая база включится сама, когда страница открыта с PocketBase.</div>
     </div>
     <div class="grid g11">
       <div class="card"><h3>Лимиты на месяц, ₸</h3>
@@ -230,6 +277,22 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 </div>
 
 <button class="fab" @click="openNew">+</button>
+<div class="tabbar">
+  <nav class="glass"><button v-for="t in tabs" :key="t.id" :class="{on:view===t.id}" @click="view=t.id"><svg viewBox="0 0 24 24"><path :d="t.icon"/></svg>{{t.name}}</button></nav>
+  <button class="add" @click="openNew" aria-label="Добавить">+</button>
+</div>
+
+<div class="ov" v-if="remote&&!authed">
+  <form class="card modal" @submit.prevent="doLogin">
+    <div class="f">
+      <h3>Вход</h3>
+      <input type="email" v-model="login.email" placeholder="Почта" autocomplete="username" required>
+      <input type="password" v-model="login.password" placeholder="Пароль" autocomplete="current-password" required>
+      <div class="exp" v-if="login.err">{{login.err}}</div>
+      <button class="btn pri" :disabled="login.busy">{{login.busy?'Входим…':'Войти'}}</button>
+    </div>
+  </form>
+</div>
 
 <div class="ov" v-if="show" @click.self="show=false">
   <form class="card modal" @submit.prevent="save">
@@ -248,6 +311,7 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
       <input type="date" v-model="form.date" required>
       <input v-model="form.note" placeholder="Заметка (необязательно)">
       <div class="row" style="justify-content:flex-end">
+        <button type="button" class="btn exp" v-if="form.id" @click="removeCur" style="margin-right:auto">Удалить</button>
         <button type="button" class="btn" @click="show=false">Отмена</button>
         <button class="btn pri">{{form.id?'Сохранить':'Добавить'}}</button>
       </div>
@@ -260,32 +324,45 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 const {createApp,ref,reactive,computed,watch,nextTick,onMounted}=Vue;
 
 /* ====== НАСТРОЙКИ ====== */
-const USERS=['Нұржан','Жена'];
 const CATS={
   expense:['Продукты','Кафе и доставка','Транспорт','Жильё и коммуналка','Ремонт','Здоровье','Одежда','Развлечения','Подписки','Техника','Подарки','Прочее'],
   income:['Зарплата','Фриланс','Кэшбэк и бонусы','Прочее']
 };
 const COLORS=['#7c5cff','#2ed3a0','#ff6b81','#ffb347','#4cc9f0','#f472b6','#a3e635','#fb923c','#38bdf8','#c084fc','#facc15','#94a3b8'];
 
-/* ====== ХРАНИЛИЩЕ. Меняется на PocketBase без правок остального кода ======
-   const pb=new PocketBase('http://pi:8090');
-   list:   ()=>pb.collection('transactions').getFullList({sort:'-date'})
-   save:   t=>t.id?pb.collection('transactions').update(t.id,t):pb.collection('transactions').create(t)
-   remove: id=>pb.collection('transactions').delete(id)                                   */
+/* ====== ХРАНИЛИЩЕ: PocketBase, если страница открыта с него, иначе localStorage ====== */
 const KEY='budget.tx.v1',CKEY='budget.cfg.v1';
 const THEMES=[{id:'night',name:'Ночь',c:['#0b0f17','#7c5cff','#2ed3a0']},{id:'light',name:'Светлая',c:['#f4f6fb','#5b5bf0','#0fa97a']},
   {id:'forest',name:'Изумруд',c:['#0a1412','#2ed3a0','#1fa2ff']},{id:'sand',name:'Песок',c:['#f6f1e9','#c2571a','#e09f3e']},{id:'graphite',name:'Графит',c:['#0e0e10','#ff9f0a','#30d158']}];
 const loadCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY))||{}}catch(e){}
   return Object.assign({theme:'night',budgets:{},recurring:[],accounts:[{name:'Kaspi Gold',start:0},{name:'Наличные',start:0},{name:'Депозит',start:0}]},c)};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const store={
+const local={remote:false,
   async list(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},
   async saveAll(a){localStorage.setItem(KEY,JSON.stringify(a))},
 };
+const pick=r=>({id:r.id,type:r.type,amount:+r.amount,category:r.category,who:r.who,account:r.account,to:r.to||'',date:String(r.date).slice(0,10),note:r.note||''});
+function remoteStore(pb,onErr){
+  const col=pb.collection('transactions');let snap=new Map(),busy=Promise.resolve();
+  return {remote:true,
+    async list(){const a=(await col.getFullList({sort:'date'})).map(pick);snap=new Map(a.map(t=>[t.id,JSON.stringify(t)]));return a},
+    saveAll(a){const ops=[],ids=new Set();
+      for(const x of a){const t=pick(x),s=JSON.stringify(t),o=snap.get(t.id);ids.add(t.id);if(o===s)continue;
+        ops.push(o===undefined?()=>col.create(t):()=>col.update(t.id,t));snap.set(t.id,s)}
+      for(const id of [...snap.keys()])if(!ids.has(id)){snap.delete(id);ops.push(()=>col.delete(id))}
+      if(ops.length)busy=busy.then(async()=>{for(const f of ops)await f()}).catch(onErr);
+      return busy},
+    subscribe(txs){return col.subscribe('*',e=>{const t=pick(e.record);
+      if(e.action==='delete'){if(snap.has(t.id)){snap.delete(t.id);txs.value=txs.value.filter(x=>x.id!==t.id)}return}
+      const s=JSON.stringify(t);if(snap.get(t.id)===s)return;snap.set(t.id,s);
+      const i=txs.value.findIndex(x=>x.id===t.id);if(i<0)txs.value.push(t);else txs.value[i]=t})}
+  };
+}
+let store=local,pb=null;
 
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(15)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
 const nf=new Intl.NumberFormat('ru-RU');
 const sum=(a,f=x=>x.amount)=>a.reduce((s,x)=>s+f(x),0);
 const charts={};
@@ -296,10 +373,18 @@ createApp({setup(){
   const txs=ref([]),view=ref('dash'),mode=ref('month'),period=ref(iso(new Date()).slice(0,7));
   const show=ref(false),q=ref(''),fType=ref(''),fWho=ref('');
   const cfg=reactive(loadCfg());
-  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:USERS[0],account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
-  const rf=reactive({type:'expense',amount:null,category:CATS.expense[0],who:USERS[0],account:cfg.accounts[0].name,day:1,note:''});
+  const remote=ref(false),authed=ref(false),login=reactive({email:'',password:'',err:'',busy:false});
+  let setRec=null,setStr='',setTm=0;
+  const shared=()=>{const {theme,...s}=cfg;return s};
+  function applyShared(d){if(!d||typeof d!=='object'||Array.isArray(d))return;const {theme,...s}=d;Object.assign(cfg,s);setStr=JSON.stringify(shared())}
+  function onErr(e){console.error(e);if(e&&e.status===401){pb.authStore.clear();authed.value=false;return}
+    alert('Ошибка синхронизации: '+((e&&e.message)||e)+'. Обнови страницу.')}
+  const derive=!Array.isArray(cfg.users)||cfg.users.length<2;if(derive)cfg.users=['Я','Жена'];
+  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
+  const rf=reactive({type:'expense',amount:null,category:CATS.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,day:1,note:''});
   const form=reactive(blank());
-  const tabs=[{id:'dash',name:'Дашборд'},{id:'list',name:'Операции'},{id:'rep',name:'Отчёты'},{id:'set',name:'Настройки'}];
+  const tabs=[{id:'dash',name:'Дашборд',icon:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'},{id:'list',name:'Операции',icon:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'},
+    {id:'rep',name:'Отчёты',icon:'M5 20V10M12 20V4M19 20v-7'},{id:'set',name:'Настройки',icon:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'}];
   const months=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 
   const year=computed(()=>period.value.slice(0,4));
@@ -328,7 +413,7 @@ createApp({setup(){
     return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([name,s],i)=>{const limit=(+cfg.budgets[name]||0)*(mode.value==='year'?12:1);
       return {name,sum:s,pct:Math.round(s/expense.value*100),color:COLORS[i%COLORS.length],limit,lpct:limit?Math.round(s/limit*100):0}});
   });
-  const byWho=computed(()=>USERS.map(u=>sum(exps.value.filter(t=>t.who===u))));
+  const byWho=computed(()=>cfg.users.map(u=>sum(exps.value.filter(t=>t.who===u))));
   const top=computed(()=>[...exps.value].sort((a,b)=>b.amount-a.amount).slice(0,5));
   const trend=computed(()=>{
     const n=mode.value==='month'?daysIn.value:12,inc=Array(n).fill(0),exp=Array(n).fill(0);
@@ -372,8 +457,9 @@ createApp({setup(){
     if(t.id){const i=txs.value.findIndex(x=>x.id===t.id);txs.value[i]=t}else{t.id=uid();txs.value.push(t)}
     persist();show.value=false;
   }
+  function removeCur(){if(confirm('Удалить запись?')){txs.value=txs.value.filter(x=>x.id!==form.id);persist();show.value=false}}
   function del(t){if(confirm('Удалить запись?')){txs.value=txs.value.filter(x=>x.id!==t.id);persist()}}
-  function wipe(){if(confirm('Точно удалить ВСЕ записи?')){txs.value=[];persist()}}
+  function wipe(){if(store.remote)return alert('В режиме синхронизации очистка делается в админке PocketBase');if(confirm('Точно удалить ВСЕ записи?')){txs.value=[];persist()}}
   function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();URL.revokeObjectURL(a.href)}
   function exportJson(){dl(`budget-${iso(new Date())}.json`,JSON.stringify(txs.value,null,1),'application/json')}
   function exportCsv(){
@@ -389,13 +475,14 @@ createApp({setup(){
     r.readAsText(f);
   }
   function demo(){
+    if(store.remote)return alert('Демо-данные доступны только в локальном режиме');
     const y=+year.value,rnd=(a,b)=>Math.round((a+Math.random()*(b-a))/100)*100,out=[];
     const w=[[0,4000,25000,10],[1,2500,15000,5],[2,500,6000,6],[3,25000,60000,1],[4,10000,150000,1],[5,3000,30000,1],[6,8000,50000,1],[7,3000,20000,2],[8,1500,6000,2],[11,1000,15000,2]];
     for(let m=1;m<=12;m++){
       const dim=new Date(y,m,0).getDate(),day=()=>`${y}-${pad(m)}-${pad(1+Math.floor(Math.random()*dim))}`;
-      USERS.forEach((u,i)=>out.push({id:uid(),type:'income',amount:rnd(450000,750000),category:'Зарплата',who:u,date:`${y}-${pad(m)}-${pad(5+i*5)}`,note:''}));
-      if(Math.random()>.6)out.push({id:uid(),type:'income',amount:rnd(50000,200000),category:'Фриланс',who:USERS[0],date:day(),note:'проект'});
-      w.forEach(([c,a,b,n])=>{for(let k=0;k<n;k++)out.push({id:uid(),type:'expense',amount:rnd(a,b),category:CATS.expense[c],who:USERS[Math.floor(Math.random()*USERS.length)],date:day(),note:''})});
+      cfg.users.forEach((u,i)=>out.push({id:uid(),type:'income',amount:rnd(450000,750000),category:'Зарплата',who:u,date:`${y}-${pad(m)}-${pad(5+i*5)}`,note:''}));
+      if(Math.random()>.6)out.push({id:uid(),type:'income',amount:rnd(50000,200000),category:'Фриланс',who:cfg.users[0],date:day(),note:'проект'});
+      w.forEach(([c,a,b,n])=>{for(let k=0;k<n;k++)out.push({id:uid(),type:'expense',amount:rnd(a,b),category:CATS.expense[c],who:cfg.users[Math.floor(Math.random()*cfg.users.length)],date:day(),note:''})});
     }
     out.forEach(t=>t.account=cfg.accounts[t.type==='income'||Math.random()>.2?0:Math.min(1,cfg.accounts.length-1)].name);
     txs.value=[...txs.value,...out];persist();
@@ -405,6 +492,9 @@ createApp({setup(){
   function renameAcc(a,v){v=v.trim();if(!v||cfg.accounts.some(x=>x!==a&&x.name===v))return;const o=a.name;
     txs.value.forEach(t=>{if(t.account===o)t.account=v;if(t.to===o)t.to=v});cfg.recurring.forEach(r=>{if(r.account===o)r.account=v});
     if(rf.account===o)rf.account=v;a.name=v;persist()}
+  function renameUser(i,v){v=v.trim();const o=cfg.users[i];if(!v||v===o||cfg.users.includes(v))return;
+    txs.value.forEach(t=>{if(t.who===o)t.who=v});cfg.recurring.forEach(r=>{if(r.who===o)r.who=v});
+    if(rf.who===o)rf.who=v;if(form.who===o)form.who=v;if(fWho.value===o)fWho.value=v;cfg.users[i]=v;persist()}
   function addAcc(){let n='Новый счёт',i=1;while(cfg.accounts.some(a=>a.name===n))n='Новый счёт '+(++i);cfg.accounts.push({name:n,start:0})}
   function delAcc(a){if(cfg.accounts.length<2)return;
     if(txs.value.some(t=>t.account===a.name||t.to===a.name))return alert('По этому счёту есть операции — сначала удали или перенеси их');
@@ -417,8 +507,11 @@ createApp({setup(){
   function addRule(){if(!rf.amount||rf.amount<=0)return;
     cfg.recurring.push({...rf,id:uid(),amount:Math.round(rf.amount),day:Math.min(31,Math.max(1,Math.round(rf.day)||1)),last:''});
     rf.amount=null;rf.note='';applyRecurring()}
-  watch(()=>cfg.theme,v=>{document.documentElement.dataset.theme=v},{immediate:true});
-  watch(cfg,()=>localStorage.setItem(CKEY,JSON.stringify(cfg)),{deep:true});
+  watch(()=>cfg.theme,v=>{document.documentElement.dataset.theme=v;document.querySelector('meta[name=theme-color]').content=css('--bg')},{immediate:true});
+  watch(view,()=>window.scrollTo(0,0));
+  watch(cfg,()=>{localStorage.setItem(CKEY,JSON.stringify(cfg));
+    if(!store.remote||!setRec)return;const s=JSON.stringify(shared());if(s===setStr)return;setStr=s;
+    clearTimeout(setTm);setTm=setTimeout(()=>pb.collection('settings').update(setRec.id,{data:JSON.parse(setStr)}).catch(onErr),600)},{deep:true});
 
   function render(){
     Chart.defaults.color=css('--mute');Chart.defaults.borderColor=css('--line');
@@ -432,15 +525,38 @@ createApp({setup(){
         scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>Math.abs(v)>=1e6?v/1e6+'M':Math.abs(v)>=1e3?v/1e3+'k':v}}}}});
     draw('cCat',{type:'doughnut',data:{labels:byCat.value.map(c=>c.name),datasets:[{data:byCat.value.map(c=>c.sum),backgroundColor:byCat.value.map(c=>c.color),borderWidth:0,hoverOffset:6}]},
       options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.label}: ${money(c.parsed)}`}}}}});
-    draw('cWho',{type:'bar',data:{labels:USERS,datasets:[{data:byWho.value,backgroundColor:[css('--acc'),css('--inc')],borderRadius:8,barThickness:26}]},
+    draw('cWho',{type:'bar',data:{labels:[...cfg.users],datasets:[{data:byWho.value,backgroundColor:[css('--acc'),css('--inc')],borderRadius:8,barThickness:26}]},
       options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.parsed.x)}}},
         scales:{x:{ticks:{callback:v=>v>=1e6?v/1e6+'M':v>=1e3?v/1e3+'k':v}},y:{grid:{display:false}}}}});
   }
-  watch([filtered,view,mode,()=>cfg.theme,()=>cfg.budgets],()=>{if(view.value==='dash')nextTick(render)},{deep:true});
-  onMounted(async()=>{txs.value=(await store.list()).map(withAcc);applyRecurring();nextTick(render);
+  watch([filtered,view,mode,()=>cfg.theme,()=>cfg.budgets,()=>cfg.users],()=>{if(view.value==='dash')nextTick(render)},{deep:true});
+  async function load(){
+    if(store.remote){
+      const sc=pb.collection('settings'),l=await sc.getList(1,1);
+      if(l.items.length){setRec=l.items[0];applyShared(setRec.data)}else{setRec=await sc.create({data:shared()});setStr=JSON.stringify(shared())}
+      sc.subscribe('*',e=>{if(e.action!=='delete'&&e.record.id===setRec.id)applyShared(e.record.data)});
+      txs.value=await store.list();store.subscribe(txs);
+    }else{
+      txs.value=(await store.list()).map(withAcc);
+      if(derive){const w=[...new Set(txs.value.map(t=>t.who))].filter(Boolean);if(w.length===2){cfg.users[0]=w[0];cfg.users[1]=w[1];rf.who=w[0]}}
+    }
+    applyRecurring();nextTick(render);
+  }
+  async function boot(){
+    try{const r=await fetch('api/health'),j=r.ok?await r.json():null;
+      if(j&&j.code===200&&window.PocketBase){pb=new PocketBase(location.origin);pb.autoCancellation(false);
+        store=remoteStore(pb,onErr);remote.value=true;authed.value=pb.authStore.isValid}}catch(e){}
+    if(!remote.value||authed.value)await load().catch(onErr);
+  }
+  async function doLogin(){login.busy=true;login.err='';
+    try{await pb.collection('users').authWithPassword(login.email.trim(),login.password)}
+    catch(e){login.err='Не удалось войти: проверь почту и пароль';login.busy=false;return}
+    login.password='';login.busy=false;authed.value=true;load().catch(onErr)}
+  function logout(){pb.authStore.clear();location.reload()}
+  onMounted(()=>{boot();
     if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
 
-  return {cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,users:USERS,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
+  return {remote,authed,login,doLogin,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,users:computed(()=>cfg.users),cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
     byCat,top,report,listed,money,num,dm,shift,openNew,setType,edit,save,del,wipe,exportJson,exportCsv,importJson,demo};
 }}).mount('#app');
 </script>
