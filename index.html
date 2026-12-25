@@ -161,7 +161,7 @@ input,select{font-size:16px}
         <div class="card"><h3>Кто сколько потратил</h3><div class="ch" style="height:150px"><canvas id="cWho"></canvas></div></div>
         <div class="card"><h3>Топ-5 трат</h3>
           <div v-for="t in top" :key="t.id" class="cat" style="padding:5px 0">
-            <span>{{t.category}} <span class="mute">· {{t.note||t.who}} · {{dm(t.date)}}</span></span><span class="exp">{{money(t.amount)}}</span>
+            <span>{{t.category}} <span class="mute">· {{t.note||nm(t.who)}} · {{dm(t.date)}}</span></span><span class="exp">{{money(t.amount)}}</span>
           </div>
           <div v-if="!top.length" class="mute">Пусто</div>
         </div>
@@ -174,11 +174,11 @@ input,select{font-size:16px}
     <div class="row filters" style="margin-bottom:12px">
       <input v-model="q" placeholder="Поиск по заметке/категории" style="flex:1">
       <select v-model="fType"><option value="">Все</option><option value="expense">Расходы</option><option value="income">Доходы</option><option value="transfer">Переводы</option></select>
-      <select v-model="fWho"><option value="">Оба</option><option v-for="u in users" :key="u">{{u}}</option></select>
+      <select v-model="fWho"><option value="">Все</option><option v-for="u in people" :key="u.id" :value="u.id">{{u.name}}</option></select>
     </div>
     <div class="mlist">
       <div class="mrow" v-for="t in listed" :key="t.id" @click="edit(t)">
-        <div><b>{{t.category}}</b><small class="mute">{{dm(t.date)}} · {{t.who}} · {{t.type==='transfer'?t.account+' → '+t.to:t.account}}{{t.note?' · '+t.note:''}}</small></div>
+        <div><b>{{t.category}}</b><small class="mute">{{dm(t.date)}} · {{nm(t.who)}} · {{t.type==='transfer'?t.account+' → '+t.to:t.account}}{{t.note?' · '+t.note:''}}</small></div>
         <span :class="t.type==='income'?'inc':t.type==='expense'?'exp':'mute'">{{t.type==='income'?'+':t.type==='expense'?'−':'⇄ '}}{{money(t.amount)}}</span>
       </div>
     </div>
@@ -186,7 +186,7 @@ input,select{font-size:16px}
       <thead><tr><th>Дата</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
       <tbody>
         <tr v-for="t in listed" :key="t.id">
-          <td>{{dm(t.date)}}</td><td>{{t.category}}</td><td><span class="pill">{{t.who}}</span></td><td>{{t.type==='transfer'?t.account+' → '+t.to:t.account}}</td><td class="mute">{{t.note}}</td>
+          <td>{{dm(t.date)}}</td><td>{{t.category}}</td><td><span class="pill">{{nm(t.who)}}</span></td><td>{{t.type==='transfer'?t.account+' → '+t.to:t.account}}</td><td class="mute">{{t.note}}</td>
           <td class="n" :class="t.type==='income'?'inc':t.type==='expense'?'exp':'mute'">{{t.type==='income'?'+':t.type==='expense'?'−':'⇄ '}}{{money(t.amount)}}</td>
           <td class="n"><button class="btn sm" @click="edit(t)">✎</button> <button class="btn sm" @click="del(t)">✕</button></td>
         </tr>
@@ -229,14 +229,24 @@ input,select{font-size:16px}
       <div class="row"><button type="button" v-for="t in themes" :key="t.id" class="sw" :class="{on:cfg.theme===t.id}" @click="cfg.theme=t.id">
         <i :style="{background:'linear-gradient(135deg,'+t.c[0]+' 50%,'+t.c[1]+' 50%,'+t.c[2]+')'}"></i>{{t.name}}</button></div>
     </div>
-    <div class="card"><h3>Участники</h3>
-      <div class="row"><input v-for="(u,i) in users" :key="i" :value="u" @change="renameUser(i,$event.target.value)" maxlength="20" placeholder="Имя" style="flex:1"></div>
-      <p class="mute">При смене имени старые записи переименуются.</p>
+    <div class="card" v-if="remote&&me"><h3>Профиль</h3>
+      <div class="row"><input v-model="prof.name" placeholder="Имя" maxlength="20" style="flex:1">
+        <button type="button" class="btn" @click="saveProfile">Сохранить имя</button></div>
+      <div class="row" style="margin-top:8px">
+        <input type="password" v-model="prof.old" placeholder="Текущий пароль" autocomplete="current-password" style="flex:1">
+        <input type="password" v-model="prof.pass" placeholder="Новый пароль" autocomplete="new-password" style="flex:1">
+        <button type="button" class="btn" @click="changePass">Сменить пароль</button></div>
+      <p class="mute">{{me.email}}<span v-if="prof.msg"> · {{prof.msg}}</span></p>
+      <button type="button" class="btn" @click="logout">Выйти</button>
     </div>
-    <div class="card"><h3>Синхронизация</h3>
-      <div class="row" v-if="remote"><span style="flex:1">PocketBase: записи, счета, лимиты и имена общие для всех устройств. Тема у каждого своя.</span>
-        <button type="button" class="btn" @click="logout">Выйти</button></div>
-      <div v-else class="mute">Локальный режим: данные только в этом браузере. Общая база включится сама, когда страница открыта с PocketBase.</div>
+    <div class="card" v-if="remote&&family"><h3>Семья</h3>
+      <div class="row"><input :value="family.name" @change="renameFamily($event.target.value)" maxlength="30" style="flex:1">
+        <button type="button" class="btn pri" @click="copyInvite">Пригласить</button></div>
+      <p class="mute">Участники: {{people.map(p=>p.name).join(', ')}}. Код-приглашение: <code>{{family.id}}</code></p>
+    </div>
+    <div class="card" v-if="!remote"><h3>Участники</h3>
+      <div class="row"><input v-for="(u,i) in cfg.users" :key="i" :value="u" @change="renameUser(i,$event.target.value)" maxlength="20" placeholder="Имя" style="flex:1"></div>
+      <p class="mute">Локальный режим: данные только в этом браузере. Аккаунты и общая база включатся сами, когда страница открыта с PocketBase.</p>
     </div>
     <div class="grid g11">
       <div class="card"><h3>Лимиты на месяц, ₸</h3>
@@ -257,7 +267,7 @@ input,select{font-size:16px}
       <div class="scroll" v-if="cfg.recurring.length"><table>
         <thead><tr><th>День</th><th>Тип</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
         <tbody><tr v-for="(r,i) in cfg.recurring" :key="r.id">
-          <td>{{r.day}}</td><td>{{r.type==='income'?'Доход':'Расход'}}</td><td>{{r.category}}</td><td>{{r.who}}</td><td>{{r.account}}</td><td class="mute">{{r.note}}</td>
+          <td>{{r.day}}</td><td>{{r.type==='income'?'Доход':'Расход'}}</td><td>{{r.category}}</td><td>{{nm(r.who)}}</td><td>{{r.account}}</td><td class="mute">{{r.note}}</td>
           <td class="n" :class="r.type==='income'?'inc':'exp'">{{money(r.amount)}}</td>
           <td class="n"><button type="button" class="btn sm" @click="cfg.recurring.splice(i,1)">✕</button></td></tr></tbody>
       </table></div>
@@ -265,7 +275,7 @@ input,select{font-size:16px}
         <select v-model="rf.type" @change="rf.category=cats[rf.type][0]"><option value="expense">Расход</option><option value="income">Доход</option></select>
         <input type="number" min="1" step="1" v-model.number="rf.amount" placeholder="Сумма" style="width:120px" required>
         <select v-model="rf.category"><option v-for="c in cats[rf.type]" :key="c">{{c}}</option></select>
-        <select v-model="rf.who"><option v-for="u in users" :key="u">{{u}}</option></select>
+        <select v-model="rf.who"><option v-for="u in people" :key="u.id" :value="u.id">{{u.name}}</option></select>
         <select v-model="rf.account"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select>
         <input type="number" min="1" max="31" v-model.number="rf.day" title="День месяца" style="width:70px">
         <input v-model="rf.note" placeholder="Заметка" style="flex:1">
@@ -283,15 +293,31 @@ input,select{font-size:16px}
 </div>
 
 <div class="ov" v-if="remote&&!authed">
-  <form class="card modal" @submit.prevent="doLogin">
+  <form class="card modal" @submit.prevent="doAuth">
     <div class="f">
-      <h3>Вход</h3>
-      <input type="email" v-model="login.email" placeholder="Почта" autocomplete="username" required>
-      <input type="password" v-model="login.password" placeholder="Пароль" autocomplete="current-password" required>
-      <div class="exp" v-if="login.err">{{login.err}}</div>
-      <button class="btn pri" :disabled="login.busy">{{login.busy?'Входим…':'Войти'}}</button>
+      <div class="seg"><button type="button" class="i" :class="{on:auth.tab==='in'}" @click="auth.tab='in';auth.err=''">Вход</button>
+        <button type="button" class="i" :class="{on:auth.tab==='up'}" @click="auth.tab='up';auth.err=''">Регистрация</button></div>
+      <input v-if="auth.tab==='up'" v-model="auth.name" placeholder="Имя" maxlength="20" autocomplete="name" required>
+      <input type="email" v-model="auth.email" placeholder="Почта" autocomplete="username" required>
+      <input type="password" v-model="auth.password" :placeholder="auth.tab==='up'?'Пароль, от 8 символов':'Пароль'" :autocomplete="auth.tab==='up'?'new-password':'current-password'" required>
+      <div class="exp" v-if="auth.err">{{auth.err}}</div>
+      <button class="btn pri" :disabled="auth.busy">{{auth.tab==='up'?'Создать аккаунт':'Войти'}}</button>
     </div>
   </form>
+</div>
+<div class="ov" v-else-if="remote&&me&&!me.family">
+  <div class="card modal">
+    <div class="f">
+      <h3>Семья</h3>
+      <div class="mute">Вступи в семью по коду-приглашению или создай новую.</div>
+      <input v-model="fam.code" placeholder="Код-приглашение">
+      <button type="button" class="btn pri" :disabled="fam.busy||!fam.code.trim()" @click="famJoin">Вступить по коду</button>
+      <input v-model="fam.name" placeholder="Название новой семьи" maxlength="30">
+      <button type="button" class="btn" :disabled="fam.busy||!fam.name.trim()" @click="famCreate">Создать семью</button>
+      <div class="exp" v-if="fam.err">{{fam.err}}</div>
+      <button type="button" class="btn" @click="logout">Выйти</button>
+    </div>
+  </div>
 </div>
 
 <div class="ov" v-if="show" @click.self="show=false">
@@ -307,7 +333,7 @@ input,select{font-size:16px}
       <div class="row" style="flex-wrap:nowrap"><select v-model="form.account" style="flex:1"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select>
         <span v-if="form.type==='transfer'">→</span>
         <select v-if="form.type==='transfer'" v-model="form.to" style="flex:1"><option v-for="a in cfg.accounts" :key="a.name">{{a.name}}</option></select></div>
-      <div class="seg"><button type="button" v-for="u in users" :key="u" :class="['i',{on:form.who===u}]" @click="form.who=u">{{u}}</button></div>
+      <div class="seg"><button type="button" v-for="u in people" :key="u.id" :class="['i',{on:form.who===u.id}]" @click="form.who=u.id">{{u.name}}</button></div>
       <input type="date" v-model="form.date" required>
       <input v-model="form.note" placeholder="Заметка (необязательно)">
       <div class="row" style="justify-content:flex-end">
@@ -341,14 +367,15 @@ const local={remote:false,
   async list(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},
   async saveAll(a){localStorage.setItem(KEY,JSON.stringify(a))},
 };
-const pick=r=>({id:r.id,type:r.type,amount:+r.amount,category:r.category,who:r.who,account:r.account,to:r.to||'',date:String(r.date).slice(0,10),note:r.note||''});
-function remoteStore(pb,onErr){
+const pick=r=>({id:r.id,type:r.type,amount:+r.amount,category:r.category,who:(r.user!==undefined?r.user:r.who)||'',account:r.account,to:r.to||'',date:String(r.date).slice(0,10),note:r.note||''});
+function remoteStore(pb,onErr,fam){
   const col=pb.collection('transactions');let snap=new Map(),busy=Promise.resolve();
+  const body=t=>{const {who,...b}=t;return {...b,user:who,family:fam()}};
   return {remote:true,
     async list(){const a=(await col.getFullList({sort:'date'})).map(pick);snap=new Map(a.map(t=>[t.id,JSON.stringify(t)]));return a},
     saveAll(a){const ops=[],ids=new Set();
       for(const x of a){const t=pick(x),s=JSON.stringify(t),o=snap.get(t.id);ids.add(t.id);if(o===s)continue;
-        ops.push(o===undefined?()=>col.create(t):()=>col.update(t.id,t));snap.set(t.id,s)}
+        ops.push(o===undefined?()=>col.create(body(t)):()=>col.update(t.id,body(t)));snap.set(t.id,s)}
       for(const id of [...snap.keys()])if(!ids.has(id)){snap.delete(id);ops.push(()=>col.delete(id))}
       if(ops.length)busy=busy.then(async()=>{for(const f of ops)await f()}).catch(onErr);
       return busy},
@@ -373,14 +400,23 @@ createApp({setup(){
   const txs=ref([]),view=ref('dash'),mode=ref('month'),period=ref(iso(new Date()).slice(0,7));
   const show=ref(false),q=ref(''),fType=ref(''),fWho=ref('');
   const cfg=reactive(loadCfg());
-  const remote=ref(false),authed=ref(false),login=reactive({email:'',password:'',err:'',busy:false});
+  const join=new URLSearchParams(location.search).get('join')||'';
+  const remote=ref(false),authed=ref(false),me=ref(null),family=ref(null),members=ref([]);
+  const auth=reactive({tab:join?'up':'in',name:'',email:'',password:'',err:'',busy:false});
+  const fam=reactive({name:'',code:join,err:'',busy:false}),prof=reactive({name:'',old:'',pass:'',msg:''});
+  const people=computed(()=>!remote.value?cfg.users.map(n=>({id:n,name:n})):
+    (members.value.length?members.value:me.value?[me.value]:[]).map(u=>({id:u.id,name:u.name||'Без имени'})));
+  const nm=id=>{const p=people.value.find(x=>x.id===id);return p?p.name:remote.value?'—':id};
+  const defWho=()=>remote.value&&me.value?me.value.id:cfg.users[0];
+  const validWho=w=>{if(!remote.value)return w;const p=people.value;return (p.find(x=>x.id===w)||p.find(x=>x.name===w)||{id:me.value.id}).id};
+  const fixRec=t=>remote.value?{...t,who:validWho(t.who),id:/^[a-z0-9]{15}$/.test(t.id)?t.id:uid()}:t;
   let setRec=null,setStr='',setTm=0;
   const shared=()=>{const {theme,...s}=cfg;return s};
   function applyShared(d){if(!d||typeof d!=='object'||Array.isArray(d))return;const {theme,...s}=d;Object.assign(cfg,s);setStr=JSON.stringify(shared())}
-  function onErr(e){console.error(e);if(e&&e.status===401){pb.authStore.clear();authed.value=false;return}
+  function onErr(e){console.error(e);if(e&&e.status===401){pb.authStore.clear();me.value=null;authed.value=false;return}
     alert('Ошибка синхронизации: '+((e&&e.message)||e)+'. Обнови страницу.')}
   const derive=!Array.isArray(cfg.users)||cfg.users.length<2;if(derive)cfg.users=['Я','Жена'];
-  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
+  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:defWho(),account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
   const rf=reactive({type:'expense',amount:null,category:CATS.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,day:1,note:''});
   const form=reactive(blank());
   const tabs=[{id:'dash',name:'Дашборд',icon:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'},{id:'list',name:'Операции',icon:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'},
@@ -413,7 +449,7 @@ createApp({setup(){
     return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(([name,s],i)=>{const limit=(+cfg.budgets[name]||0)*(mode.value==='year'?12:1);
       return {name,sum:s,pct:Math.round(s/expense.value*100),color:COLORS[i%COLORS.length],limit,lpct:limit?Math.round(s/limit*100):0}});
   });
-  const byWho=computed(()=>cfg.users.map(u=>sum(exps.value.filter(t=>t.who===u))));
+  const byWho=computed(()=>people.value.map(p=>sum(exps.value.filter(t=>t.who===p.id))));
   const top=computed(()=>[...exps.value].sort((a,b)=>b.amount-a.amount).slice(0,5));
   const trend=computed(()=>{
     const n=mode.value==='month'?daysIn.value:12,inc=Array(n).fill(0),exp=Array(n).fill(0);
@@ -464,13 +500,13 @@ createApp({setup(){
   function exportJson(){dl(`budget-${iso(new Date())}.json`,JSON.stringify(txs.value,null,1),'application/json')}
   function exportCsv(){
     const esc=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-    const rows=[['Дата','Тип','Категория','Кто','Счёт','Сумма','Заметка'],...listed.value.map(t=>[t.date,{income:'Доход',expense:'Расход',transfer:'Перевод'}[t.type],t.category,t.who,t.type==='transfer'?t.account+' → '+t.to:t.account,t.amount,t.note])];
+    const rows=[['Дата','Тип','Категория','Кто','Счёт','Сумма','Заметка'],...listed.value.map(t=>[t.date,{income:'Доход',expense:'Расход',transfer:'Перевод'}[t.type],t.category,nm(t.who),t.type==='transfer'?t.account+' → '+t.to:t.account,t.amount,t.note])];
     dl(`budget-${key.value}.csv`,'\ufeff'+rows.map(r=>r.map(esc).join(';')).join('\n'),'text/csv');
   }
   function importJson(e){
     const f=e.target.files[0];if(!f)return;const r=new FileReader();
     r.onload=()=>{try{const a=JSON.parse(r.result);if(!Array.isArray(a))throw 0;
-      const ids=new Set(txs.value.map(t=>t.id));txs.value=[...txs.value,...a.filter(t=>t.id&&t.date&&t.amount&&!ids.has(t.id)).map(withAcc)];persist()}
+      const ids=new Set(txs.value.map(t=>t.id));txs.value=[...txs.value,...a.filter(t=>t.id&&t.date&&t.amount&&!ids.has(t.id)).map(withAcc).map(fixRec)];persist()}
       catch(_){alert('Не похоже на бэкап этого приложения')}e.target.value=''};
     r.readAsText(f);
   }
@@ -502,7 +538,7 @@ createApp({setup(){
   function applyRecurring(){
     const now=new Date(),ym=iso(now).slice(0,7),dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();let ch=false;
     cfg.recurring.forEach(r=>{const d=Math.min(r.day,dim);if(r.last===ym||now.getDate()<d)return;
-      txs.value.push({id:uid(),type:r.type,amount:r.amount,category:r.category,who:r.who,account:r.account,to:'',date:`${ym}-${pad(d)}`,note:r.note||'авто'});r.last=ym;ch=true});
+      txs.value.push({id:uid(),type:r.type,amount:r.amount,category:r.category,who:validWho(r.who),account:r.account,to:'',date:`${ym}-${pad(d)}`,note:r.note||'авто'});r.last=ym;ch=true});
     if(ch)persist()}
   function addRule(){if(!rf.amount||rf.amount<=0)return;
     cfg.recurring.push({...rf,id:uid(),amount:Math.round(rf.amount),day:Math.min(31,Math.max(1,Math.round(rf.day)||1)),last:''});
@@ -525,38 +561,68 @@ createApp({setup(){
         scales:{x:{grid:{display:false}},y:{ticks:{callback:v=>Math.abs(v)>=1e6?v/1e6+'M':Math.abs(v)>=1e3?v/1e3+'k':v}}}}});
     draw('cCat',{type:'doughnut',data:{labels:byCat.value.map(c=>c.name),datasets:[{data:byCat.value.map(c=>c.sum),backgroundColor:byCat.value.map(c=>c.color),borderWidth:0,hoverOffset:6}]},
       options:{maintainAspectRatio:false,cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,usePointStyle:true}},tooltip:{callbacks:{label:c=>`${c.label}: ${money(c.parsed)}`}}}}});
-    draw('cWho',{type:'bar',data:{labels:[...cfg.users],datasets:[{data:byWho.value,backgroundColor:[css('--acc'),css('--inc')],borderRadius:8,barThickness:26}]},
+    draw('cWho',{type:'bar',data:{labels:people.value.map(p=>p.name),datasets:[{data:byWho.value,backgroundColor:people.value.map((_,i)=>[css('--acc'),css('--inc')][i]||COLORS[(i+2)%COLORS.length]),borderRadius:8,barThickness:26}]},
       options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>money(c.parsed.x)}}},
         scales:{x:{ticks:{callback:v=>v>=1e6?v/1e6+'M':v>=1e3?v/1e3+'k':v}},y:{grid:{display:false}}}}});
   }
-  watch([filtered,view,mode,()=>cfg.theme,()=>cfg.budgets,()=>cfg.users],()=>{if(view.value==='dash')nextTick(render)},{deep:true});
+  watch([filtered,view,mode,()=>cfg.theme,()=>cfg.budgets,people],()=>{if(view.value==='dash')nextTick(render)},{deep:true});
+  const U=()=>pb.collection('users');
+  function setMe(){const r=pb.authStore.record||pb.authStore.model||null;me.value=r?{...r}:null;authed.value=!!(pb.authStore.isValid&&r);if(r)prof.name=r.name||''}
+  async function loadMembers(){const f=me.value.family;members.value=(await U().getFullList()).filter(u=>u.family===f).sort((a,b)=>(a.name||'').localeCompare(b.name||''))}
   async function load(){
     if(store.remote){
+      const fid=me.value.family;
+      family.value=await pb.collection('families').getOne(fid);
+      await loadMembers();U().subscribe('*',()=>loadMembers().catch(()=>{}));
       const sc=pb.collection('settings'),l=await sc.getList(1,1);
-      if(l.items.length){setRec=l.items[0];applyShared(setRec.data)}else{setRec=await sc.create({data:shared()});setStr=JSON.stringify(shared())}
+      if(l.items.length){setRec=l.items[0];applyShared(setRec.data)}else{setRec=await sc.create({family:fid,data:shared()});setStr=JSON.stringify(shared())}
       sc.subscribe('*',e=>{if(e.action!=='delete'&&e.record.id===setRec.id)applyShared(e.record.data)});
-      txs.value=await store.list();store.subscribe(txs);
+      txs.value=await store.list();store.subscribe(txs);rf.who=me.value.id;
     }else{
       txs.value=(await store.list()).map(withAcc);
       if(derive){const w=[...new Set(txs.value.map(t=>t.who))].filter(Boolean);if(w.length===2){cfg.users[0]=w[0];cfg.users[1]=w[1];rf.who=w[0]}}
     }
     applyRecurring();nextTick(render);
   }
+  async function enter(){if(remote.value&&(!authed.value||!me.value.family))return;await load().catch(onErr)}
   async function boot(){
     try{const r=await fetch('api/health'),j=r.ok?await r.json():null;
       if(j&&j.code===200&&window.PocketBase){pb=new PocketBase(location.origin);pb.autoCancellation(false);
-        store=remoteStore(pb,onErr);remote.value=true;authed.value=pb.authStore.isValid}}catch(e){}
-    if(!remote.value||authed.value)await load().catch(onErr);
+        store=remoteStore(pb,onErr,()=>me.value.family);remote.value=true;
+        if(pb.authStore.isValid){try{await U().authRefresh()}catch(e){pb.authStore.clear()}}
+        setMe()}}catch(e){}
+    await enter();
   }
-  async function doLogin(){login.busy=true;login.err='';
-    try{await pb.collection('users').authWithPassword(login.email.trim(),login.password)}
-    catch(e){login.err='Не удалось войти: проверь почту и пароль';login.busy=false;return}
-    login.password='';login.busy=false;authed.value=true;load().catch(onErr)}
+  async function doAuth(){auth.busy=true;auth.err='';const em=auth.email.trim(),up=auth.tab==='up';
+    try{
+      if(up){if(auth.password.length<8)throw {msg:'Пароль — минимум 8 символов'};
+        await U().create({email:em,password:auth.password,passwordConfirm:auth.password,name:auth.name.trim()})}
+      await U().authWithPassword(em,auth.password)}
+    catch(e){console.error(e);auth.err=e.msg||(up?'Не удалось зарегистрироваться: возможно, почта уже занята':'Не удалось войти: проверь почту и пароль');auth.busy=false;return}
+    auth.password='';auth.busy=false;setMe();enter()}
+  async function setFamily(id){await U().update(me.value.id,{family:id});await U().authRefresh();setMe();
+    if(join)history.replaceState(null,'',location.pathname);await enter()}
+  async function famCreate(){fam.busy=true;fam.err='';
+    try{const f=await pb.collection('families').create({name:fam.name.trim()});await setFamily(f.id)}
+    catch(e){console.error(e);fam.err='Не получилось создать семью'}fam.busy=false}
+  async function famJoin(){fam.busy=true;fam.err='';const c=fam.code.trim();
+    try{await pb.collection('families').getOne(c);await setFamily(c)}
+    catch(e){console.error(e);fam.err='Код не подошёл'}fam.busy=false}
+  async function saveProfile(){const n=prof.name.trim();if(!n)return;
+    try{await U().update(me.value.id,{name:n});setMe();await loadMembers();prof.msg='Имя сохранено'}catch(e){console.error(e);prof.msg='Не получилось сохранить'}}
+  async function changePass(){if(prof.pass.length<8){prof.msg='Новый пароль — минимум 8 символов';return}
+    try{await U().update(me.value.id,{oldPassword:prof.old,password:prof.pass,passwordConfirm:prof.pass});
+      await U().authWithPassword(me.value.email,prof.pass);setMe();prof.old=prof.pass='';prof.msg='Пароль изменён'}
+    catch(e){console.error(e);prof.msg='Не получилось: проверь текущий пароль'}}
+  async function renameFamily(v){v=v.trim();if(!v||v===family.value.name)return;
+    try{family.value=await pb.collection('families').update(family.value.id,{name:v})}catch(e){onErr(e)}}
+  function copyInvite(){const link=location.origin+location.pathname+'?join='+family.value.id;
+    (navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>{prof.msg='Ссылка-приглашение скопирована'}).catch(()=>prompt('Скопируй ссылку-приглашение',link))}
   function logout(){pb.authStore.clear();location.reload()}
   onMounted(()=>{boot();
     if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
 
-  return {remote,authed,login,doLogin,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,users:computed(()=>cfg.users),cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
+  return {remote,authed,me,family,people,nm,auth,doAuth,fam,famCreate,famJoin,prof,saveProfile,changePass,renameFamily,copyInvite,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
     byCat,top,report,listed,money,num,dm,shift,openNew,setType,edit,save,del,wipe,exportJson,exportCsv,importJson,demo};
 }}).mount('#app');
 </script>
