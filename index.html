@@ -22,6 +22,8 @@
 :root[data-theme=graphite]{--bg:#0e0e10;--card:#17171a;--card2:#202024;--card3:#141416;--line:#2a2a30;--text:#f2f2f3;--mute:#8e8e96;--acc:#ff9f0a;--acc2:#ffcc00;--inc:#30d158;--exp:#ff453a;--g1:#ff9f0a14;--g2:#30d15810;--scheme:dark}
 :root[data-theme=light],:root[data-theme=sand]{--glass:#ffffffb3;--glass-b:#00000021;--glass-h:#ffffff;--glass-on:#00000014}
 *{box-sizing:border-box}
+html,body{overflow-x:clip}
+.grid>*,.modal .f>*{min-width:0}
 [v-cloak]{display:none}
 body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif;color:var(--text);
 background:radial-gradient(900px 500px at 10% -10%,var(--g1),transparent),radial-gradient(800px 500px at 100% 0,var(--g2),transparent),var(--bg);min-height:100vh}
@@ -78,6 +80,7 @@ background:linear-gradient(135deg,var(--acc),var(--inc));box-shadow:0 12px 30px 
 .set input{width:130px}
 .upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:6;display:flex;gap:12px;align-items:center;padding:8px 8px 8px 16px;border-radius:999px;background:var(--card);border:1px solid var(--acc);box-shadow:0 8px 24px #0006;white-space:nowrap;max-width:calc(100vw - 24px);font-weight:600}
 .steps{margin:0 0 10px;padding-left:20px;display:grid;gap:6px}
+.mtab th,.mtab td{padding:7px 4px;font-size:13px}
 .tabbar,.mlist{display:none}
 .mrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
 .mrow>div{min-width:0}
@@ -94,13 +97,14 @@ h1{font-size:20px}
 .card{padding:14px}
 .ch{height:230px}
 input,select{font-size:16px}
+input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;max-width:100%;min-height:44px}
 .amt{font-size:30px}
 .btn{min-height:44px}
 .btn.sm{min-height:36px}
 .filters input{flex:1 1 100%}
 .mlist{display:block}
 .ov{place-items:end center;padding:0}
-.modal{max-width:none;border-radius:26px 26px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:auto}
+.modal{max-width:none;border-radius:26px 26px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom));max-height:92dvh;overflow:hidden auto}
 .tabbar{display:flex;position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));gap:10px;align-items:center;z-index:4}
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-h),0 8px 24px #0003}
 .tabbar nav{flex:1;display:flex;padding:4px;border-radius:999px;min-width:0}
@@ -200,8 +204,18 @@ input,select{font-size:16px}
   <!-- ОТЧЁТЫ -->
   <section v-show="view==='rep'" class="grid">
     <div class="card">
-      <h3>Расходы по категориям × месяцы, {{year}}</h3>
-      <div class="scroll"><table>
+      <h3>Годовой отчёт, {{year}}</h3>
+      <div class="mlist">
+        <table class="mtab">
+          <thead><tr><th>Месяц</th><th class="n">Расходы</th><th class="n">Доходы</th><th class="n">Баланс</th></tr></thead>
+          <tbody><tr v-for="(m,i) in months" :key="m"><td>{{m}}</td><td class="n exp">{{num(report.exp[i])}}</td><td class="n inc">{{num(report.inc[i])}}</td><td class="n" :class="report.bal[i]<0?'exp':''">{{num(report.bal[i])}}</td></tr></tbody>
+          <tfoot><tr><td>Итого</td><td class="n exp">{{num(report.expT)}}</td><td class="n inc">{{num(report.incT)}}</td><td class="n">{{num(report.incT-report.expT)}}</td></tr></tfoot>
+        </table>
+        <h3 style="margin-top:16px">По категориям за год</h3>
+        <div v-for="r in report.rows" :key="r.name" class="cat" style="padding:5px 0"><span>{{r.name}}</span><b>{{money(r.total)}}</b></div>
+        <div v-if="!report.rows.length" class="mute">Нет расходов</div>
+      </div>
+      <div class="scroll dtable"><table>
         <thead><tr><th>Категория</th><th class="n" v-for="m in months" :key="m">{{m}}</th><th class="n">Итого</th></tr></thead>
         <tbody><tr v-for="r in report.rows" :key="r.name"><td>{{r.name}}</td>
           <td class="n" v-for="(v,i) in r.vals" :key="i" :class="{mute:!v}">{{v?num(v):'—'}}</td><td class="n"><b>{{num(r.total)}}</b></td></tr></tbody>
@@ -275,7 +289,13 @@ input,select{font-size:16px}
       </div>
     </div>
     <div class="card"><h3>Регулярные платежи</h3>
-      <div class="scroll" v-if="cfg.recurring.length"><table>
+      <div class="mlist" v-if="cfg.recurring.length">
+        <div class="mrow" v-for="(r,i) in cfg.recurring" :key="r.id" style="cursor:default">
+          <div><b>{{r.category}}</b><small class="mute">{{r.day}}-го числа · {{nm(r.who)}} · {{r.account}}{{r.note?' · '+r.note:''}}</small></div>
+          <span :class="r.type==='income'?'inc':'exp'">{{money(r.amount)}} <button type="button" class="btn sm" @click="cfg.recurring.splice(i,1)">✕</button></span>
+        </div>
+      </div>
+      <div class="scroll dtable" v-if="cfg.recurring.length"><table>
         <thead><tr><th>День</th><th>Тип</th><th>Категория</th><th>Кто</th><th>Счёт</th><th>Заметка</th><th class="n">Сумма</th><th></th></tr></thead>
         <tbody><tr v-for="(r,i) in cfg.recurring" :key="r.id">
           <td>{{r.day}}</td><td>{{r.type==='income'?'Доход':'Расход'}}</td><td>{{r.category}}</td><td>{{nm(r.who)}}</td><td>{{r.account}}</td><td class="mute">{{r.note}}</td>
