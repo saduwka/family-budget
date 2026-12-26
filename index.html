@@ -201,6 +201,21 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;max-w
     <div v-if="!listed.length" class="empty">Ничего не найдено</div>
   </section>
 
+  <!-- ПОКУПКИ -->
+  <section v-show="view==='shop'" class="card">
+    <h3>Список покупок</h3>
+    <form class="row" style="flex-wrap:nowrap;margin-bottom:8px" @submit.prevent="addShop">
+      <input v-model="shopNew" placeholder="Что купить" maxlength="60" style="flex:1">
+      <button class="btn pri">Добавить</button>
+    </form>
+    <div class="mrow" v-for="s in shopList" :key="s.id" @click="s.done=!s.done">
+      <div :style="s.done?'text-decoration:line-through;opacity:.5':''">{{s.done?'☑':'☐'}} {{s.name}}</div>
+      <button type="button" class="btn sm" @click.stop="delShop(s)">✕</button>
+    </div>
+    <div v-if="!cfg.shopping.length" class="empty">Список пуст</div>
+    <button type="button" class="btn" v-if="cfg.shopping.some(s=>s.done)" style="margin-top:12px" @click="clearShop">Убрать купленное</button>
+  </section>
+
   <!-- ОТЧЁТЫ -->
   <section v-show="view==='rep'" class="grid">
     <div class="card">
@@ -287,6 +302,22 @@ input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;max-w
         <button type="button" class="btn" @click="addAcc">+ Счёт</button>
         <p class="mute">Число справа — остаток на счёте на момент начала учёта.</p>
       </div>
+    </div>
+    <div class="card"><h3>Категории</h3>
+      <div class="grid g11">
+        <div v-for="k in ['expense','income']" :key="k">
+          <b>{{k==='expense'?'Расходы':'Доходы'}}</b>
+          <div class="row" v-for="(c,i) in cats[k]" :key="c" style="margin-top:8px;flex-wrap:nowrap">
+            <input :value="c" @change="renameCat(k,i,$event)" maxlength="30" style="flex:1">
+            <button type="button" class="btn sm" @click="delCat(k,i)">✕</button>
+          </div>
+          <form class="row" style="margin-top:8px;flex-wrap:nowrap" @submit.prevent="addCat(k)">
+            <input v-model="catNew[k]" placeholder="Новая категория" maxlength="30" style="flex:1">
+            <button class="btn">Добавить</button>
+          </form>
+        </div>
+      </div>
+      <p class="mute">Переименование меняет категорию и во всех прошлых операциях. Удалить можно только категорию без операций.</p>
     </div>
     <div class="card"><h3>Регулярные платежи</h3>
       <div class="mlist" v-if="cfg.recurring.length">
@@ -394,7 +425,7 @@ const KEY='budget.tx.v1',CKEY='budget.cfg.v1';
 const THEMES=[{id:'night',name:'Ночь',c:['#0b0f17','#7c5cff','#2ed3a0']},{id:'light',name:'Светлая',c:['#f4f6fb','#5b5bf0','#0fa97a']},
   {id:'forest',name:'Изумруд',c:['#0a1412','#2ed3a0','#1fa2ff']},{id:'sand',name:'Песок',c:['#f6f1e9','#c2571a','#e09f3e']},{id:'graphite',name:'Графит',c:['#0e0e10','#ff9f0a','#30d158']}];
 const loadCfg=()=>{let c={};try{c=JSON.parse(localStorage.getItem(CKEY))||{}}catch(e){}
-  return Object.assign({theme:'night',budgets:{},recurring:[],accounts:[{name:'Kaspi Gold',start:0},{name:'Наличные',start:0},{name:'Депозит',start:0}]},c)};
+  return Object.assign({theme:'night',budgets:{},recurring:[],shopping:[],cats:{expense:[...CATS.expense],income:[...CATS.income]},accounts:[{name:'Kaspi Gold',start:0},{name:'Наличные',start:0},{name:'Депозит',start:0}]},c)};
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const local={remote:false,
   async list(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}},
@@ -433,6 +464,9 @@ createApp({setup(){
   const txs=ref([]),view=ref('dash'),mode=ref('month'),period=ref(iso(new Date()).slice(0,7));
   const show=ref(false),q=ref(''),fType=ref(''),fWho=ref('');
   const cfg=reactive(loadCfg());
+  function fixCats(){if(!cfg.cats||typeof cfg.cats!=='object'||Array.isArray(cfg.cats))cfg.cats={};
+    for(const k of ['expense','income']){const a=cfg.cats[k],b=Array.isArray(a)?[...new Set(a.filter(x=>typeof x==='string'&&x.trim()))]:[];cfg.cats[k]=b.length?b:[...CATS[k]]}}
+  fixCats();
   const join=new URLSearchParams(location.search).get('join')||'';
   const remote=ref(false),authed=ref(false),me=ref(null),family=ref(null),members=ref([]);
   const auth=reactive({tab:join?'up':'in',name:'',email:'',password:'',code:join,err:'',busy:false});
@@ -445,15 +479,29 @@ createApp({setup(){
   const fixRec=t=>remote.value?{...t,who:validWho(t.who),id:/^[a-z0-9]{15}$/.test(t.id)?t.id:uid()}:t;
   let setRec=null,setStr='',setTm=0;
   const shared=()=>{const {theme,...s}=cfg;return s};
-  function applyShared(d){if(!d||typeof d!=='object'||Array.isArray(d))return;const {theme,...s}=d;Object.assign(cfg,s);setStr=JSON.stringify(shared())}
+  function applyShared(d){if(!d||typeof d!=='object'||Array.isArray(d))return;const {theme,...s}=d;Object.assign(cfg,s);if(!Array.isArray(cfg.shopping))cfg.shopping=[];fixCats();if(!cfg.cats[rf.type].includes(rf.category))rf.category=cfg.cats[rf.type][0];setStr=JSON.stringify(shared())}
   function onErr(e){console.error(e);if(e&&e.status===401){pb.authStore.clear();me.value=null;authed.value=false;return}
     alert('Ошибка синхронизации: '+((e&&e.message)||e)+'. Обнови страницу.')}
   const derive=!Array.isArray(cfg.users)||cfg.users.length<2;if(derive)cfg.users=['Я','Жена'];
-  const blank=()=>({id:'',type:'expense',amount:null,category:CATS.expense[0],who:defWho(),account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
-  const rf=reactive({type:'expense',amount:null,category:CATS.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,day:1,note:''});
+  const blank=()=>({id:'',type:'expense',amount:null,category:cfg.cats.expense[0],who:defWho(),account:cfg.accounts[0].name,to:(cfg.accounts[1]||cfg.accounts[0]).name,date:iso(new Date()),note:''});
+  const rf=reactive({type:'expense',amount:null,category:cfg.cats.expense[0],who:cfg.users[0],account:cfg.accounts[0].name,day:1,note:''});
   const form=reactive(blank());
+  if(!Array.isArray(cfg.shopping))cfg.shopping=[];
+  const shopNew=ref(''),shopList=computed(()=>[...cfg.shopping].sort((a,b)=>a.done-b.done));
+  function addShop(){const n=shopNew.value.trim();if(!n)return;cfg.shopping.push({id:uid(),name:n,done:false});shopNew.value=''}
+  function delShop(s){cfg.shopping=cfg.shopping.filter(x=>x.id!==s.id)}
+  function clearShop(){cfg.shopping=cfg.shopping.filter(x=>!x.done)}
+  const catNew=reactive({expense:'',income:''});
+  function renameCat(k,i,e){const v=e.target.value.trim(),o=cfg.cats[k][i];if(!v||v===o||cfg.cats[k].includes(v)){e.target.value=o;return}
+    txs.value.forEach(t=>{if(t.type===k&&t.category===o)t.category=v});cfg.recurring.forEach(r=>{if(r.type===k&&r.category===o)r.category=v});
+    if(k==='expense'&&o in cfg.budgets){cfg.budgets[v]=cfg.budgets[o];delete cfg.budgets[o]}
+    if(rf.type===k&&rf.category===o)rf.category=v;if(form.type===k&&form.category===o)form.category=v;cfg.cats[k][i]=v;persist()}
+  function delCat(k,i){const a=cfg.cats[k],n=a[i];if(a.length<2)return alert('Должна остаться хотя бы одна категория');
+    if(txs.value.some(t=>t.type===k&&t.category===n)||cfg.recurring.some(r=>r.type===k&&r.category===n))return alert('По этой категории есть операции или регулярные платежи. Переименуй её или сначала перенеси их');
+    a.splice(i,1);if(k==='expense')delete cfg.budgets[n];if(rf.type===k&&rf.category===n)rf.category=a[0];if(form.type===k&&form.category===n)form.category=a[0]}
+  function addCat(k){const n=catNew[k].trim();if(!n||cfg.cats[k].includes(n))return;cfg.cats[k].push(n);catNew[k]=''}
   const tabs=[{id:'dash',name:'Дашборд',icon:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'},{id:'list',name:'Операции',icon:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01'},
-    {id:'rep',name:'Отчёты',icon:'M5 20V10M12 20V4M19 20v-7'},{id:'set',name:'Настройки',icon:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'}];
+    {id:'shop',name:'Покупки',icon:'M3 4h2l2.5 11h10L20 7H6.5M9 20h.01M17 20h.01'},{id:'rep',name:'Отчёты',icon:'M5 20V10M12 20V4M19 20v-7'},{id:'set',name:'Настройки',icon:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4'}];
   const months=['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
 
   const year=computed(()=>period.value.slice(0,4));
@@ -517,7 +565,7 @@ createApp({setup(){
   }
   const persist=()=>store.saveAll(txs.value);
   function openNew(){Object.assign(form,blank());show.value=true}
-  function setType(t){form.type=t;if(t==='transfer')form.category='Перевод';else if(!CATS[t].includes(form.category))form.category=CATS[t][0]}
+  function setType(t){form.type=t;if(t==='transfer')form.category='Перевод';else if(!cfg.cats[t].includes(form.category))form.category=cfg.cats[t][0]}
   function edit(t){Object.assign(form,{to:'',...t});show.value=true}
   function save(){
     if(!form.amount||form.amount<=0)return;
@@ -551,7 +599,7 @@ createApp({setup(){
       const dim=new Date(y,m,0).getDate(),day=()=>`${y}-${pad(m)}-${pad(1+Math.floor(Math.random()*dim))}`;
       cfg.users.forEach((u,i)=>out.push({id:uid(),type:'income',amount:rnd(450000,750000),category:'Зарплата',who:u,date:`${y}-${pad(m)}-${pad(5+i*5)}`,note:''}));
       if(Math.random()>.6)out.push({id:uid(),type:'income',amount:rnd(50000,200000),category:'Фриланс',who:cfg.users[0],date:day(),note:'проект'});
-      w.forEach(([c,a,b,n])=>{for(let k=0;k<n;k++)out.push({id:uid(),type:'expense',amount:rnd(a,b),category:CATS.expense[c],who:cfg.users[Math.floor(Math.random()*cfg.users.length)],date:day(),note:''})});
+      w.forEach(([c,a,b,n])=>{for(let k=0;k<n;k++)out.push({id:uid(),type:'expense',amount:rnd(a,b),category:(cfg.cats.expense[c]||cfg.cats.expense[0]),who:cfg.users[Math.floor(Math.random()*cfg.users.length)],date:day(),note:''})});
     }
     out.forEach(t=>t.account=cfg.accounts[t.type==='income'||Math.random()>.2?0:Math.min(1,cfg.accounts.length-1)].name);
     txs.value=[...txs.value,...out];persist();
@@ -660,7 +708,7 @@ createApp({setup(){
   onMounted(()=>{boot();checkUpd();setInterval(checkUpd,3e5);document.addEventListener('visibilitychange',checkUpd);
     if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})});
 
-  return {upd,reload,standalone,remote,authed,me,family,people,nm,auth,doAuth,fam,famCreate,famJoin,prof,saveProfile,changePass,renameFamily,copyInvite,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,cats:CATS,year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
+  return {catNew,renameCat,delCat,addCat,shopNew,shopList,addShop,delShop,clearShop,upd,reload,standalone,remote,authed,me,family,people,nm,auth,doAuth,fam,famCreate,famJoin,prof,saveProfile,changePass,renameFamily,copyInvite,logout,renameUser,removeCur,cfg,themes:THEMES,accBal,accTotal,rf,addRule,renameAcc,addAcc,delAcc,txs,view,mode,period,show,q,fType,fWho,form,tabs,months,cats:computed(()=>cfg.cats),year,filtered,income,expense,balance,rate,prevExpense,delta,avgDay,
     byCat,top,report,listed,money,num,dm,shift,openNew,setType,edit,save,del,wipe,exportJson,exportCsv,importJson,demo};
 }}).mount('#app');
 </script>
